@@ -6,9 +6,13 @@ name: Build and Release
 
 on:
   push:
-    branches: ["**"]
-    tags: ["v*"]
+    - branches: ["**"]
+      paths-ignore:
+        - "**.md"
+    - tags: ["v*"]
   pull_request:
+    paths-ignore:
+      - "**.md"
 
 permissions:
   contents: write
