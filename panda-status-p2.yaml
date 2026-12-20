@@ -1,0 +1,345 @@
+substitutions:
+  name: "panda-status-p2"
+  friendly_name: "Panda Status P2"
+
+packages:
+  - !include includes/debug.yaml
+
+esphome:
+  name: "${name}"
+  friendly_name: "${friendly_name}"
+  min_version: "2026.8.0" # for channel_colors
+  name_add_mac_suffix: true
+  project:
+    name: davidc.panda-status-p2
+    version: "1.0"
+  on_boot:
+    - priority: -100
+      then:
+        - delay: 1s
+        - light.turn_on:
+            id: led_strip
+        - light.control:
+            id: led_strip
+            effect: "_Device Status"
+
+# Allows people to adopt released firmware into ESPHome.
+dashboard_import:
+  package_import_url: github://davidc/esphome-panda-status-p2/panda-status-p2.yaml
+  import_full_config: false # or true TODO understand this
+
+esp32:
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
+wifi:
+  id: wifi_component
+
+  # Fallback hotspot (captive portal)
+  ap:
+    password: "12345678"
+
+  on_disconnect:
+    - light.turn_on:
+        id: led_strip
+    - light.control:
+        id: led_strip
+        effect: "_Device Status"
+
+captive_portal:
+
+# Improv BLE provisioning
+# "WARNING The BLE software stack on the ESP32 consumes a significant amount of RAM on the device."
+# So we don't use this, the user is probably already connected to serial from the initial flashing anyway.
+#improv_ble:
+#  authorizer: none
+
+# Improv serial provisioning
+improv_serial:
+  next_url: https://my.home-assistant.io/redirect/config_flow_start/?domain=esphome
+
+# Provisioning, turns off access point and unencrypted API after a timeout.
+provisioning:
+  timeout: 15min
+  on_timeout:
+    then:
+      - logger.log: "Provisioning window closed; power cycle the device to provision or hold button for 5 seconds to factory reset"
+
+# Logging, use the CH340 serial port (Improv serial also uses whatever logger has configured)
+logger:
+  hardware_uart: UART0
+
+# Home Assistant API
+api:
+  id: api_server
+  encryption:
+    # We are using provisioning:, so HA sets the API key on first connection.
+  on_client_disconnected:
+    - light.turn_on:
+        id: led_strip
+    - light.control:
+        id: led_strip
+        effect: "_Device Status"
+
+# OTA upgrades. Disabled in the default build; uncomment this section if you're building your own firmware.
+# ota:
+#   - platform: esphome
+#     encryption:
+#       # With a dynamic API key, we can't have the OTA key inherit from the API key because it's not available
+#       # at compile-time. So we need to set one here.
+#       key: !secret panda_status_p2_ota_key
+
+# I2C bus for the ES8311 codec.
+i2c:
+  sda: GPIO2
+  scl: GPIO3
+  scan: true
+
+# I2S audio bus
+i2s_audio:
+  - id: i2s_bus
+    i2s_lrclk_pin: GPIO4
+    i2s_bclk_pin: GPIO1
+    i2s_mclk_pin: GPIO0
+
+# ES8311 codec
+audio_dac:
+  - platform: es8311
+    bits_per_sample: 16bit
+    sample_rate: 16000
+    use_mclk: true
+
+# Microphone
+microphone:
+  - platform: i2s_audio
+    id: panda_mic
+    i2s_audio_id: i2s_bus
+    i2s_din_pin: GPIO10
+    adc_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: left
+    on_data:
+      - lambda: |-
+          if (id(led_strip).get_effect_name() != "VU Meter") {
+            if (id(panda_mic).is_running()) {
+              id(panda_mic).stop();
+              ESP_LOGI("MIC", "Mic stopped (effect changed)");
+            }
+            return;
+          }
+          float sum = 0;
+          for (size_t i = 0; i + 1 < x.size(); i += 2) {
+            int16_t s = (int16_t)(x[i] | (x[i+1] << 8));
+            sum += (float)s * (float)s;
+          }
+          id(mic_rms) = sqrt(sum / (x.size() / 2)) / 32768.0f;
+
+# A global set very frequently on mic input and read by the sensor, to avoid publishing updates on
+# every single audio packet.
+globals:
+  - id: mic_rms
+    type: float
+    initial_value: "0.0"
+
+# A mic level sensor reading the global but only updating every 1s.
+sensor:
+  - platform: template
+    name: "Mic Level"
+    id: mic_level
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    lambda: |-
+      if (!id(panda_mic).is_running()) return std::nullopt;
+      return id(mic_rms) * 100.0f;
+    update_interval: 1s
+
+# Addressable LEDs (25x WS2812, GRB)
+light:
+  - platform: esp32_rmt_led_strip
+    name: "LED Strip"
+    id: led_strip
+    pin: GPIO5
+    num_leds: 25
+    chipset: WS2812
+    channel_colors: GRB
+    color_correct: [100%, 90%, 75%]
+    effects:
+      - addressable_scan:
+          name: Scan
+          move_interval: 50ms
+          scan_width: 2
+
+      - addressable_twinkle:
+          name: Twinkle
+          twinkle_probability: 5%
+          progress_interval: 4ms
+
+      - addressable_rainbow:
+          name: Rainbow
+          speed: 10
+          width: 50
+
+      - addressable_lambda:
+          name: "Progress Up"
+          update_interval: 100ms
+          lambda: |-
+            float pct = id(progress_percentage).state;
+            int leds = (pct == 0) ? 0 : max(1, (int)(pct * 25.0f / 100.0f));
+            it.all() = Color::BLACK;
+            it.range(0, leds) = current_color;
+
+      - addressable_lambda:
+          name: "Progress Down"
+          update_interval: 100ms
+          lambda: |-
+            float pct = id(progress_percentage).state;
+            int leds = (pct == 0) ? 0 : max(1, (int)(pct * 25.0f / 100.0f));
+            it.all() = Color::BLACK;
+            it.range(it.size() - leds, it.size()) = current_color;
+
+      - addressable_lambda:
+          name: "VU Meter"
+          update_interval: 50ms
+          lambda: |-
+            if (!id(panda_mic).is_running()) {
+              id(panda_mic).start();
+              ESP_LOGI("MIC", "Mic started (VU Meter active)");
+            }
+            float level = id(mic_rms) * 4.0f;
+            if (level > 1.0f) level = 1.0f;
+            int extent = (int)(level * 12.0f);
+            it.all() = Color::BLACK;
+            it.range(12 - extent, 12 + extent + 1) = current_color;
+
+      - addressable_lambda:
+          name: "Pulse"
+          update_interval: 20ms
+          lambda: |-
+            float period_s = id(pulse_period).state;
+            uint32_t period_ms = (uint32_t)(period_s * 1000.0f);
+            if (period_ms < 10) period_ms = 10;
+            uint32_t now = millis();
+            float t = (float)(now % period_ms) / (float)period_ms;
+            float phase = t * 2.0f * M_PI;
+            float min_b = id(pulse_min_brightness).state / 100.0f;
+            float b = min_b + (1.0f - min_b) * 0.5f * (1.0f - cos(phase));
+            it.all() = Color((uint8_t)(current_color.r * b),
+                             (uint8_t)(current_color.g * b),
+                             (uint8_t)(current_color.b * b));
+
+      - addressable_lambda:
+          name: "_Device Status"
+          update_interval: 20ms
+          lambda: |-
+            bool wifi_ok = id(wifi_component).is_connected();
+            bool api_ok = id(api_server).is_connected();
+            bool prov_ok = provisioning::global_provisioning_manager != nullptr &&
+                           !provisioning::global_provisioning_manager->closed();
+
+            int state;
+            if (wifi_ok && api_ok) state = 4;
+            else if (wifi_ok && prov_ok) state = 3;
+            else if (wifi_ok) state = 5;
+            else if (prov_ok) state = 2;
+            else state = 1;
+
+            static int last_state = -1;
+            if (state != last_state) {
+              ESP_LOGI("DEVSTATUS", "wifi=%d api=%d prov=%d -> state %d", wifi_ok, api_ok, prov_ok, state);
+              last_state = state;
+            }
+
+            // Pulse factor (used by the "newest" band)
+            float pulse = 1.0f;
+            if (state == 2 || state == 3) {
+              float period_s = id(pulse_period).state;
+              uint32_t period_ms = (uint32_t)(period_s * 1000.0f);
+              if (period_ms < 10) period_ms = 10;
+              uint32_t now = millis();
+              float t = (float)(now % period_ms) / (float)period_ms;
+              float phase = t * 2.0f * M_PI;
+              float min_b = 0.25f;
+              pulse = min_b + (1.0f - min_b) * 0.5f * (1.0f - cos(phase));
+            }
+
+            it.all() = Color::BLACK;
+
+            // First quarter: RED, slots 0-2 (always solid)
+            Color red(255, 0, 0);
+            for (int i = 0; i < 3; i++) it[i * 2] = red;
+
+            // Second quarter: ORANGE, slots 3-5 (pulsing in state 2, solid in 3/4/5)
+            if (state >= 2) {
+              float f = (state == 2) ? pulse : 1.0f;
+              Color orange((uint8_t)(255 * f), (uint8_t)(165 * f), 0);
+              for (int i = 3; i < 6; i++) it[i * 2] = orange;
+            }
+
+            // Third quarter: slots 6-8
+            if (state == 5) {
+              // RED solid (provisioning closed, HA can't connect)
+              for (int i = 6; i < 9; i++) it[i * 2] = red;
+            }
+            else if (state >= 3) {
+              // YELLOW (pulsing in state 3, solid in state 4)
+              float f = (state == 4) ? 1.0f : pulse;
+              Color yellow((uint8_t)(255 * f), (uint8_t)(255 * f), 0);
+              for (int i = 6; i < 9; i++) it[i * 2] = yellow;
+            }
+
+            // Fourth quarter: GREEN, slots 9-12 (only state 4)
+            if (state == 4) {
+              Color green(0, 255, 0);
+              for (int i = 9; i < 13; i++) it[i * 2] = green;
+            }
+
+# Side button, pass through to HA but factory reset on hold
+binary_sensor:
+  - platform: gpio
+    name: "Button"
+    pin:
+      number: GPIO9
+      mode:
+        input: true
+        pullup: true
+      ignore_strapping_warning: true
+      inverted: true
+    on_multi_click:
+      - timing:
+          - ON for at least 5s
+        then:
+          - lambda: |-
+              ESP_LOGI("Button", "Resetting to factory defaults due to button hold");
+              global_preferences->reset();
+              App.safe_reboot();
+
+# Configuration for the progress bar percentage, pulse minimum brightness and pulse period.
+number:
+  - platform: template
+    name: "Progress Percentage"
+    id: progress_percentage
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    optimistic: true
+
+  - platform: template
+    name: "Pulse Min Brightness"
+    id: pulse_min_brightness
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 25
+    optimistic: true
+
+  - platform: template
+    name: "Pulse Period"
+    id: pulse_period
+    min_value: 0.1
+    max_value: 60
+    step: 0.1
+    initial_value: 2.0
+    optimistic: true
