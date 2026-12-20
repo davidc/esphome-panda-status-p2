@@ -36,7 +36,7 @@ The Status P2 consists of an ESP32-C3-MINI board with 25 WS2812B LEDs, an ES8311
 | Button         | Tactile (active low)   | GPIO 9                   |
 | UART (console) | CH340 USB-serial       | TX: GPIO 21, RX: GPIO 20 |
 
-There's also a 3-pin header on the back. As per the wiki, this is GND, RGB, and 5V, when looking at the device from above back with the ESP32 module on the left. Unfortunately, this isn't a separate GPIO, it's just daisy-chained off the the last DOUT of the last LED in the strip (verified with an external WS2812B). You could potentially add additional external LEDs to the strip, subject to the current limit. However, a secondary problem is that those pin headers are lying flat on the PCB, so it's not possible to get Dupont connectors around them. That plus the hole in the plastic shell make me think they were trying to invent their own connector.
+There's also a 3-pin header on the back. As per the wiki, this is GND, RGB, and 5V, when looking at the device from above back with the ESP32 module on the left. Unfortunately, this isn't a separate GPIO, it's just daisy-chained off the last DOUT of the last LED in the strip (verified with an external WS2812B). You could potentially add additional external LEDs to the strip, subject to the current limit. However, a secondary problem is that those pin headers are lying flat on the PCB, so it's not possible to get Dupont connectors around them. That plus the hole in the plastic shell make me think they were trying to invent their own connector.
 
 The shell around the main board appears to be non-removable and was probably put in place before the heat stakes of the LED strip were placed. I haven't found a way to spudge it open (let me know if you have any success). I was hoping to open it and use one of the spare pins on the ESP32 Mini module for my "plate cleared" button, but I'm likely to have to try and tap into the existing button via the vias below instead.
 
@@ -84,7 +84,7 @@ My firmware releases deliberately do not have OTA upgrades enabled. While the AP
 
 If you're using firmware I've released, the simplest way to upgrade it is to plug it into your USB port again and upgrade it as if it was a new device. Remember to use the .factory.bin firmware.  Your settings will not be retained, you'll need to set it up as a new device again. However, if you delete it from HA before adding it, it should retain all the entity IDs from before, as the MAC address hasn't changed.
 
-If you want to be able to upgrade OTA, you can install ESPHome and compile the yaml file yourself.
+If you want to be able to upgrade OTA, you can install ESPHome and compile the YAML file yourself.
 
 ## Device Status
 
@@ -114,23 +114,27 @@ Holding down the side button for 5 seconds will factory reset the device, causin
 
 All effects are selectable from the **effect** dropdown on the light entity in HA. The light's **colour** (set via the standard light entity) determines what colour the effect renders in.
 
+### Pulse
+
+A smooth pulse on all LEDs. The period is set by the **Pulse Period** entity (seconds), and the minimum brightness by **Pulse Min Brightness** (0–100%). The pulse min brightness defaults to 25% (anything below this, the LEDs look quite jerky at low brightness).
+
 ### Progress Up
 
 A progress bar that fills from left to right. The number of lit LEDs is determined by the **Progress Percentage** number entity (0–100). At 0% no LEDs are lit; at 100% all 25 are lit.
+
+The progress bar by default will also pulse, you can disable this by setting the **Pulse Min Brightness** to 100.
 
 ### Progress Down
 
 The inverse - fills from right to left. Same percentage control. (e.g. if you want to show the bed cooling by progressing from right to left).
 
+As with Progress Up, it will pulse unless you set **Pulse Min Brightness** to 100.
+
 ### VU Meter
 
-A mic-driven effect. The center LED is always lit; the bar expands symmetrically left and right in proportion to the microphone's RMS level. At silence, only the center LED is on. At full scale, all 25 LEDs are lit. The mic is started automatically when this effect is selected and stopped when any other effect is chosen.
+An effect that visualises the microphone volume. The center LED is always lit; the bar expands symmetrically left and right in proportion to the microphone's RMS level. At silence, only the center LED is on. At full scale, all 25 LEDs are lit. The mic is started automatically when this effect is selected and stopped when any other effect is chosen.
 
-It expands left and right because I like the symmetric effect, but it's not actually a stereo VU meter, the microphone is mono.
-
-### Pulse
-
-A smooth sinusoidal brightness pulse on all LEDs. The period is set by the **Pulse Period** entity (seconds), and the minimum brightness by **Pulse Min Brightness** (0–100%). The pulse min brightness defaults to 25% (anything below this, the LEDs look quite jerky at low brightness).
+It expands left and right because I like the symmetric effect, but it's not actually a stereo VU meter - the microphone is mono.
 
 ### Scan
 
@@ -150,18 +154,18 @@ See [Device Status](#device-status) above. This is for internal use - do not set
 
 ## Home Assistant Entities
 
-| Entity               | Type              | Purpose                                   |
-| -------------------- | ----------------- | ----------------------------------------- |
-| LED Strip            | Light             | Colour, brightness, effect selection      |
+| Entity               | Type              | Purpose                                       |
+| -------------------- | ----------------- | --------------------------------------------- |
+| LED Strip            | Light             | Colour, brightness, effect selection          |
 | Progress Percentage  | Number (0–100)    | Controls Progress Up/Progress Down fill level |
-| Pulse Min Brightness | Number (0–100)    | Floor for the Pulse effect                |
-| Pulse Period         | Number (0.1–60 s) | Cycle length for the Pulse effect         |
-| Mic Level            | Sensor (%)        | Live RMS level (unknown when mic is off)  |
-| Button               | Binary Sensor     | Physical button on the P2                 |
+| Pulse Min Brightness | Number (0–100)    | Minimum brightness for the effects that pulse |
+| Pulse Period         | Number (0.1–60 s) | Cycle duration for the effects that pulse     |
+| Mic Level            | Sensor (%)        | Live RMS level (unknown when mic is off)      |
+| Button               | Binary Sensor     | Physical button on the Status P2              |
 
 ### Button
 
-Button events are passed through to HA. Exception: if the button is held for 5 seconds, a factory reset is performed.
+Button events are passed through to HA, with one exception: if the button is held for 5 seconds, a factory reset is performed.
 
 ### Mic Level
 

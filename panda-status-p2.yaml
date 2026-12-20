@@ -9,7 +9,9 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: davidc.panda-status-p2
-    version: "0.1.1" # ci-version
+    version: "0.0" # ci-version
+  includes:
+    - includes/pulse.h
   on_boot:
     - priority: -100
       then:
@@ -185,6 +187,44 @@ light:
                 id: led_strip
                 effect: "None"
     effects:
+      - addressable_lambda:
+          name: "Pulse"
+          update_interval: 20ms
+          lambda: |-
+            it.all() = pulse_user_color(current_color);
+
+      - addressable_lambda:
+          name: "Progress Up"
+          update_interval: 20ms
+          lambda: |-
+            float pct = id(progress_percentage).state;
+            int leds = (pct == 0) ? 0 : max(1, (int)(pct * 25.0f / 100.0f));
+            it.all() = Color::BLACK;
+            it.range(0, leds) = pulse_user_color(current_color);
+
+      - addressable_lambda:
+          name: "Progress Down"
+          update_interval: 20ms
+          lambda: |-
+            float pct = id(progress_percentage).state;
+            int leds = (pct == 0) ? 0 : max(1, (int)(pct * 25.0f / 100.0f));
+            it.all() = Color::BLACK;
+            it.range(it.size() - leds, it.size()) = pulse_user_color(current_color);
+
+      - addressable_lambda:
+          name: "VU Meter"
+          update_interval: 20ms
+          lambda: |-
+            if (!id(panda_mic).is_running()) {
+              id(panda_mic).start();
+              ESP_LOGI("MIC", "Mic started (VU Meter active)");
+            }
+            float level = id(mic_rms) * 4.0f;
+            if (level > 1.0f) level = 1.0f;
+            int extent = (int)(level * 12.0f);
+            it.all() = Color::BLACK;
+            it.range(12 - extent, 12 + extent + 1) = current_color;
+
       - addressable_scan:
           name: Scan
           move_interval: 50ms
@@ -199,54 +239,6 @@ light:
           name: Rainbow
           speed: 10
           width: 50
-
-      - addressable_lambda:
-          name: "Progress Up"
-          update_interval: 100ms
-          lambda: |-
-            float pct = id(progress_percentage).state;
-            int leds = (pct == 0) ? 0 : max(1, (int)(pct * 25.0f / 100.0f));
-            it.all() = Color::BLACK;
-            it.range(0, leds) = current_color;
-
-      - addressable_lambda:
-          name: "Progress Down"
-          update_interval: 100ms
-          lambda: |-
-            float pct = id(progress_percentage).state;
-            int leds = (pct == 0) ? 0 : max(1, (int)(pct * 25.0f / 100.0f));
-            it.all() = Color::BLACK;
-            it.range(it.size() - leds, it.size()) = current_color;
-
-      - addressable_lambda:
-          name: "VU Meter"
-          update_interval: 50ms
-          lambda: |-
-            if (!id(panda_mic).is_running()) {
-              id(panda_mic).start();
-              ESP_LOGI("MIC", "Mic started (VU Meter active)");
-            }
-            float level = id(mic_rms) * 4.0f;
-            if (level > 1.0f) level = 1.0f;
-            int extent = (int)(level * 12.0f);
-            it.all() = Color::BLACK;
-            it.range(12 - extent, 12 + extent + 1) = current_color;
-
-      - addressable_lambda:
-          name: "Pulse"
-          update_interval: 20ms
-          lambda: |-
-            float period_s = id(pulse_period).state;
-            uint32_t period_ms = (uint32_t)(period_s * 1000.0f);
-            if (period_ms < 10) period_ms = 10;
-            uint32_t now = millis();
-            float t = (float)(now % period_ms) / (float)period_ms;
-            float phase = t * 2.0f * M_PI;
-            float min_b = id(pulse_min_brightness).state / 100.0f;
-            float b = min_b + (1.0f - min_b) * 0.5f * (1.0f - cos(phase));
-            it.all() = Color((uint8_t)(current_color.r * b),
-                             (uint8_t)(current_color.g * b),
-                             (uint8_t)(current_color.b * b));
 
       - addressable_lambda:
           name: "_Device Status"
@@ -270,19 +262,6 @@ light:
               last_state = state;
             }
 
-            // Pulse factor (used by the "newest" band)
-            float pulse = 1.0f;
-            if (state == 2 || state == 3) {
-              float period_s = id(pulse_period).state;
-              uint32_t period_ms = (uint32_t)(period_s * 1000.0f);
-              if (period_ms < 10) period_ms = 10;
-              uint32_t now = millis();
-              float t = (float)(now % period_ms) / (float)period_ms;
-              float phase = t * 2.0f * M_PI;
-              float min_b = 0.25f;
-              pulse = min_b + (1.0f - min_b) * 0.5f * (1.0f - cos(phase));
-            }
-
             it.all() = Color::BLACK;
 
             // First quarter: RED, slots 0-2 (always solid)
@@ -291,9 +270,9 @@ light:
 
             // Second quarter: ORANGE, slots 3-5 (pulsing in state 2, solid in 3/4/5)
             if (state >= 2) {
-              float f = (state == 2) ? pulse : 1.0f;
-              Color orange((uint8_t)(255 * f), (uint8_t)(165 * f), 0);
-              for (int i = 3; i < 6; i++) it[i * 2] = orange;
+              Color orange(255, 165, 0);
+              Color c = (state == 2) ? pulse_system_color(orange, 0.25f, 2000) : orange;
+              for (int i = 3; i < 6; i++) it[i * 2] = c;
             }
 
             // Third quarter: slots 6-8
@@ -303,9 +282,9 @@ light:
             }
             else if (state >= 3) {
               // YELLOW (pulsing in state 3, solid in state 4)
-              float f = (state == 4) ? 1.0f : pulse;
-              Color yellow((uint8_t)(255 * f), (uint8_t)(255 * f), 0);
-              for (int i = 6; i < 9; i++) it[i * 2] = yellow;
+              Color yellow(255, 255, 0);
+              Color c = (state == 4) ? yellow : pulse_system_color(yellow, 0.25f, 2000);
+              for (int i = 6; i < 9; i++) it[i * 2] = c;
             }
 
             // Fourth quarter: GREEN, slots 9-12 (only state 4)
