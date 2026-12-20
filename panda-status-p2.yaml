@@ -9,7 +9,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: davidc.panda-status-p2
-    version: "1.0"
+    version: "0.0" # ci-version
   on_boot:
     - priority: -100
       then:
@@ -95,8 +95,11 @@ api:
 
 # I2C bus for the ES8311 codec.
 i2c:
-  sda: GPIO2
-  scl: GPIO3
+  sda:
+    number: GPIO2
+    ignore_strapping_warning: true
+  scl:
+    number: GPIO3
   scan: true
 
 # I2S audio bus
