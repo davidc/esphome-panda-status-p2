@@ -4,12 +4,15 @@ name: Build and Release
 # git tag v0.1
 # git push origin v0.1
 
+# TODO test that a tag on a commit that only changed a md file still runs the action.
+# Thought is that the push of a tag doesn't have any paths to ignore.
+
 on:
   push:
-    - branches: ["**"]
-      paths-ignore:
-        - "**.md"
-    - tags: ["v*"]
+    branches: ["**"]
+    tags: ["v*"]
+    paths-ignore:
+      - "**.md"
   pull_request:
     paths-ignore:
       - "**.md"
