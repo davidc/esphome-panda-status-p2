@@ -2,9 +2,6 @@ substitutions:
   name: "panda-status-p2"
   friendly_name: "Panda Status P2"
 
-packages:
-  - !include includes/debug.yaml
-
 esphome:
   name: "${name}"
   friendly_name: "${friendly_name}"
