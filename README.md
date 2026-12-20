@@ -14,7 +14,7 @@ The two existing open-source firmwares for the Status P2 (PandaStatusOS and Pand
 
 ## The Firmware
 
-The firmware provides custom effects for you to use to indicate device and printing status, optional OTA updates, provisioning (captive portal and Improv), and runs entirely locally without any cloud connectivity or direct printer connectivity.
+The firmware provides custom effects for you to use to indicate device and printing status, optional OTA upgrades, provisioning (captive portal and Improv), and runs entirely locally without any cloud connectivity or direct printer connectivity.
 
 It does not automatically do anything; HA automations are required to control the status bar (a blueprint will come in phase 2 of this project).
 
@@ -42,7 +42,7 @@ The Status P2 consists of an ESP32-C3-MINI board with 25 WS2812B LEDs, an ES8311
 
 This is the simple method using my pre-compiled firmware, which doesn't require installing ESPHome:
 
-1. Download the firmware from Release [TODO].
+1. Download the .factory.bin firmware from the [latest release](https://github.com/davidc/esphome-panda-status-p2/releases).
 2. Connect the Status P2 to your computer via its USB-C port.
 3. Open [web.esphome.io](https://web.esphome.io)
 4. Click "Connect" and choose the USB serial port of the device (it'll show up with a generic name like "USB Serial").
@@ -74,11 +74,13 @@ If your HA instance is on the same VLAN as the device, or if you have mDNS repea
 
 If it doesn't show up there for automatic adding, you'll need to add it by IP address. I don't know if this then automatically negotiates the API key - please let me know. If it prompts you for an API key, it won't work because it hasn't got one yet. You'd need to build your own firmware for this and set a static API key. I've not tested this flow as I have my HA with a second interface on the same VLAN as my IoT devices.
 
-### Updating the Firmware
+### Upgrading the Firmware
 
-My firmware releases deliberately do not have OTA updates enabled. While the API key is chosen when HA first connects, and while the OTA key can be configured to mirror the API key, ESPHome (at least version 2026.12) cannot currently do both - the OTA key always has to be set at compile time. Enabling OTA in my releases would mean I have to publish either a well-known OTA key, or enable the web server OTA with a well-known password, neither of which are secure.
+My firmware releases deliberately do not have OTA upgrades enabled. While the API key is chosen when HA first connects, and while the OTA key can be configured to mirror the API key, ESPHome (at least version 2026.12) cannot currently do both - the OTA key always has to be set at compile time. Enabling OTA in my releases would mean I have to publish either a well-known OTA key, or enable the web server OTA with a well-known password, neither of which are secure.
 
-If you're using firmware I've released, the simplest way to upgrade it is to plug it into your USB port again and upgrade it as if it was a new device. Your settings should be retained.
+If you're using firmware I've released, the simplest way to upgrade it is to plug it into your USB port again and upgrade it as if it was a new device. Remember to use the .factory.bin firmware.  Your settings will not be retained, you'll need to set it up as a new device again. However, if you delete it from HA before adding it, it should retain all the entity IDs from before, as the MAC address hasn't changed.
+
+If you want to be able to upgrade OTA, you can install ESPHome and compile the yaml file yourself.
 
 ## Device Status
 
