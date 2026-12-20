@@ -10,17 +10,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build firmware
         id: build
-        uses: esphome/build-action@v7
+        uses: esphome/build-action@v8.2.0
         with:
           yaml-file: panda-status-p2.yaml
           version: latest
 
       - name: Upload firmware
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware
           path: |
@@ -33,7 +33,7 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set version from tag
         run: |
@@ -43,7 +43,7 @@ jobs:
 
       - name: Build firmware
         id: build
-        uses: esphome/build-action@v7
+        uses: esphome/build-action@v8.2.0
         with:
           yaml-file: panda-status-p2.yaml
           version: latest
