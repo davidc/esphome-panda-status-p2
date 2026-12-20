@@ -9,7 +9,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: davidc.panda-status-p2
-    version: "0.1" # ci-version
+    version: "0.1.1" # ci-version
   on_boot:
     - priority: -100
       then:
