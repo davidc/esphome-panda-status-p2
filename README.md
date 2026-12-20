@@ -36,6 +36,10 @@ The Status P2 consists of an ESP32-C3-MINI board with 25 WS2812B LEDs, an ES8311
 | Button         | Tactile (active low)   | GPIO 9                   |
 | UART (console) | CH340 USB-serial       | TX: GPIO 21, RX: GPIO 20 |
 
+There's also a 3-pin header on the back. As per the wiki, this is GND, RGB, and 5V, when looking at the device from above back with the ESP32 module on the left. Unfortunately, this isn't a separate GPIO, it's just daisy-chained off the the last DOUT of the last LED in the strip (verified with an external WS2812B). You could potentially add additional external LEDs to the strip, subject to the current limit. However, a secondary problem is that those pin headers are lying flat on the PCB, so it's not possible to get Dupont connectors around them. That plus the hole in the plastic shell make me think they were trying to invent their own connector.
+
+The shell around the main board appears to be non-removable and was probably put in place before the heat stakes of the LED strip were placed. I haven't found a way to spudge it open (let me know if you have any success). I was hoping to open it and use one of the spare pins on the ESP32 Mini module for my "plate cleared" button, but I'm likely to have to try and tap into the existing button via the vias below instead.
+
 ## Installation
 
 ### Initial flash (USB)
@@ -98,7 +102,9 @@ The LED strip is divided into four quarters:
 
 The effect automatically transitions between states as conditions change (WiFi connects, HA connects, provisioning times out). The effect is automatically re-applied if WiFi or HA connection are lost.
 
-**Do not select `_Device Status` from the HA effect dropdown.** It is a device-internal effect that automatically shows WiFi/API/provisioning state. Selecting it manually would work, but then you wouldn't know if the device is really in a disconnected state. The leading underscore is a visual cue that it's internal, since there's no way for me to hide the effect from HA.
+During normal boot, the effect will also briefly cycle through these states until it is connected and HA takes control.
+
+**Do not select `_Device Status` from the HA effect dropdown.** It is a device-internal effect that automatically shows WiFi/API/provisioning state. I have set the firmware to reject attempts to select this effect, because then you wouldn't have a way to tell if the device is really in a disconnected state. The leading underscore is a visual cue that it's internal, since there's no way for me to hide the effect entirely from HA.
 
 ## Factory reset
 
