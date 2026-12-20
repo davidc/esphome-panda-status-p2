@@ -17,11 +17,13 @@ esphome:
     - priority: -100
       then:
         - delay: 1s
+        - lambda: "id(setting_device_status) = true;"
         - light.turn_on:
             id: led_strip
         - light.control:
             id: led_strip
             effect: "_Device Status"
+        - lambda: "id(setting_device_status) = false;"
 
 # Allows people to adopt released firmware into ESPHome.
 dashboard_import:
@@ -41,11 +43,13 @@ wifi:
     password: "12345678"
 
   on_disconnect:
+    - lambda: "id(setting_device_status) = true;"
     - light.turn_on:
         id: led_strip
     - light.control:
         id: led_strip
         effect: "_Device Status"
+    - lambda: "id(setting_device_status) = false;"
 
 captive_portal:
 
@@ -76,11 +80,13 @@ api:
   encryption:
     # We are using provisioning:, so HA sets the API key on first connection.
   on_client_disconnected:
+    - lambda: "id(setting_device_status) = true;"
     - light.turn_on:
         id: led_strip
     - light.control:
         id: led_strip
         effect: "_Device Status"
+    - lambda: "id(setting_device_status) = false;"
 
 # OTA upgrades. Disabled in the default build; uncomment this section if you're building your own firmware.
 # ota:
@@ -136,12 +142,16 @@ microphone:
           }
           id(mic_rms) = sqrt(sum / (x.size() / 2)) / 32768.0f;
 
-# A global set very frequently on mic input and read by the sensor, to avoid publishing updates on
-# every single audio packet.
 globals:
+  # A global set very frequently on mic input and read by the sensor, to avoid publishing updates on
+  # every single audio packet.
   - id: mic_rms
     type: float
     initial_value: "0.0"
+  # A global to only allow code within the firmware to set _Device State effect.
+  - id: setting_device_status
+    type: bool
+    initial_value: "false"
 
 # A mic level sensor reading the global but only updating every 1s.
 sensor:
@@ -165,6 +175,15 @@ light:
     chipset: WS2812
     channel_colors: GRB
     color_correct: [100%, 90%, 75%]
+    on_state:
+      # Clear the _Device Status effect if HA sets a colour without changing effect, or tries to set this effect.
+      - if:
+          condition:
+            lambda: return id(led_strip).get_effect_name() == "_Device Status" && !id(setting_device_status);
+          then:
+            - light.control:
+                id: led_strip
+                effect: "None"
     effects:
       - addressable_scan:
           name: Scan
