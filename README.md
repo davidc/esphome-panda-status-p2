@@ -44,6 +44,12 @@ The shell around the main board appears to be non-removable and was probably put
 
 ## Installation
 
+### Backup the firmware
+
+Backup the factory firmware before proceeding. As Biqu don't provide firmware downloads, you'll need this if you ever want to revert back to the stock firmware.
+
+How to do this is beyond the scope of this document. I used [ESPclone](https://printed-droid.com/espclone/) for one backup and took a redundant backup with `esptool.py` and verified that they matched (except in the nvs partition, which is volatile).
+
 ### Initial flash (USB)
 
 This is the simple method using my pre-compiled firmware, which doesn't require installing ESPHome:
