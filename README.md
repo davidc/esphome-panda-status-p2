@@ -118,7 +118,7 @@ All effects are selectable from the **effect** dropdown on the light entity in H
 
 ### Pulse
 
-A smooth pulse on all LEDs. The period is set by the **Pulse Period** entity (seconds), and the minimum brightness by **Pulse Min Brightness** (0–100%). The pulse min brightness defaults to 25% (anything below this, the LEDs look quite jerky at low brightness).
+A smooth pulse on all LEDs. The period is set by the **Pulse Period** entity (seconds), and the minimum brightness by **Pulse Min Brightness** (0–100%). The pulse min brightness defaults to 25% (anything below this, the LEDs look quite jerky at low brightness and the red becomes more prominent).
 
 ### Progress Up
 
@@ -213,11 +213,11 @@ The first matching state wins. If none match, the light is set to the State 8 ef
 | 1   | Error                              | Print status is `failed`, `offline`, `unknown`, or `unavailable`    | Pulse          | Red            | 50%                | 0.5s                 |
 | 2   | Printing                           | Print status is `printing`, `preparing`, or `slicing`               | Progress Up    | Yellow         | 100% (non-pulsing) | 2s                   |
 | 3   | Paused                             | Print status is `paused`                                            | Progress Up    | Yellow         | 50%                | 0.5s                 |
-| 4   | Cooling                            | Print status is `finished`, bed temp > 35°C, and finish temp > 35°C | Progress Down  | Light blue     | 50%                | 2s                   |
-| 5   | Idle, plate not clear, job waiting | Build plate is "Needs clearing" and a job is in the queue           | Pulse          | Orange         | 50%                | 0.5s                 |
-| 6   | Idle, plate not clear, no job      | Build plate is "Needs clearing" and no job in the queue             | Pulse          | Orange         | 50%                | 2s                   |
-| 7   | Idle, maintenance required         | Maintenance is "Overdue" (plate is clear)                           | Pulse          | Magenta        | 50%                | 2s                   |
-| 8   | Idle, plate clear                  | Everything else (plate clear, no overdue maintenance)               | Twinkle        | Yellow         | 50%                | 2s                   |
+| 4   | Cooling                            | Print status is `finished`, bed temp > 35°C, and finish temp > 35°C | Progress Down  | Light blue     | 100% (non-pulsing) | 2s                   |
+| 5   | Idle, plate not clear, job waiting | Build plate needs clearing and a job is in the queue                | Pulse          | Purple         | 50%                | 0.5s                 |
+| 6   | Idle, plate not clear, no job      | Build plate needs clearing and no job in the queue                  | Pulse          | Purple         | 50%                | 2s                   |
+| 7   | Idle, maintenance required         | Maintenance is "Overdue" (plate is clear)                           | Pulse          | Orange         | 50%                | 2s                   |
+| 8   | Idle, plate clear                  | Everything else (plate clear, no overdue maintenance)               | Twinkle        | Dark yellow    | 50%                | 2s                   |
 
 **Notes:**
 

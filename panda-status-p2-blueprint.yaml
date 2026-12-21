@@ -2,7 +2,7 @@ blueprint:
   name: "Panda Status P2"
   domain: automation
   author: davidc
-  source_url: https://github.com/davidc/esphome-panda-status-p2/blob/main/panda-status-p2-blueprint.yaml
+  source_url: https://github.com/davidc/esphome-panda-status-p2/blob/master/panda-status-p2-blueprint.yaml
   homeassistant:
     min_version: "2026.11.0"
   input:
@@ -107,7 +107,7 @@ blueprint:
       collapsed: true
       input:
         s1_effect:
-          name: "1. Error – Effect"
+          name: "1. Error - Effect"
           selector:
             select:
               options:
@@ -120,7 +120,7 @@ blueprint:
                 - "None"
           default: "Pulse"
         s1_color:
-          name: "1. Error – Colour"
+          name: "1. Error - Colour"
           selector:
             color_rgb:
           default: [255, 0, 0]
@@ -130,7 +130,7 @@ blueprint:
             value:
               - "Rainbow"
         s1_pulse_min_brightness:
-          name: "1. Error – Pulse Min Brightness (%)"
+          name: "1. Error - Pulse Min Brightness (%)"
           selector:
             number:
               min: 0
@@ -145,7 +145,7 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
         s1_pulse_period:
-          name: "1. Error – Pulse Period (s)"
+          name: "1. Error - Pulse Period (s)"
           selector:
             number:
               min: 0.1
@@ -166,7 +166,7 @@ blueprint:
       collapsed: true
       input:
         s2_effect:
-          name: "2. Printing – Effect"
+          name: "2. Printing - Effect"
           selector:
             select:
               options:
@@ -179,7 +179,7 @@ blueprint:
                 - "None"
           default: "Progress Up"
         s2_color:
-          name: "2. Printing – Colour"
+          name: "2. Printing - Colour"
           selector:
             color_rgb:
           default: [255, 255, 0]
@@ -189,7 +189,7 @@ blueprint:
             value:
               - "Rainbow"
         s2_pulse_min_brightness:
-          name: "2. Printing – Pulse Min Brightness (%)"
+          name: "2. Printing - Pulse Min Brightness (%)"
           selector:
             number:
               min: 0
@@ -204,7 +204,7 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
         s2_pulse_period:
-          name: "2. Printing – Pulse Period (s)"
+          name: "2. Printing - Pulse Period (s)"
           selector:
             number:
               min: 0.1
@@ -225,7 +225,7 @@ blueprint:
       collapsed: true
       input:
         s3_effect:
-          name: "3. Paused – Effect"
+          name: "3. Paused - Effect"
           selector:
             select:
               options:
@@ -238,7 +238,7 @@ blueprint:
                 - "None"
           default: "Progress Up"
         s3_color:
-          name: "3. Paused – Colour"
+          name: "3. Paused - Colour"
           selector:
             color_rgb:
           default: [255, 255, 0]
@@ -248,7 +248,7 @@ blueprint:
             value:
               - "Rainbow"
         s3_pulse_min_brightness:
-          name: "3. Paused – Pulse Min Brightness (%)"
+          name: "3. Paused - Pulse Min Brightness (%)"
           selector:
             number:
               min: 0
@@ -263,7 +263,7 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
         s3_pulse_period:
-          name: "3. Paused – Pulse Period (s)"
+          name: "3. Paused - Pulse Period (s)"
           selector:
             number:
               min: 0.1
@@ -284,7 +284,7 @@ blueprint:
       collapsed: true
       input:
         s4_effect:
-          name: "4. Cooling – Effect"
+          name: "4. Cooling - Effect"
           selector:
             select:
               options:
@@ -297,7 +297,7 @@ blueprint:
                 - "None"
           default: "Progress Down"
         s4_color:
-          name: "4. Cooling – Colour"
+          name: "4. Cooling - Colour"
           selector:
             color_rgb:
           default: [64, 182, 221]
@@ -307,13 +307,13 @@ blueprint:
             value:
               - "Rainbow"
         s4_pulse_min_brightness:
-          name: "4. Cooling – Pulse Min Brightness (%)"
+          name: "4. Cooling - Pulse Min Brightness (%)"
           selector:
             number:
               min: 0
               max: 100
               step: 1
-          default: 50
+          default: 100
           visible:
             field: s4_effect
             operator: in
@@ -322,7 +322,7 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
         s4_pulse_period:
-          name: "4. Cooling – Pulse Period (s)"
+          name: "4. Cooling - Pulse Period (s)"
           selector:
             number:
               min: 0.1
@@ -343,7 +343,7 @@ blueprint:
       collapsed: true
       input:
         s5_effect:
-          name: "5. Waiting – Effect"
+          name: "5. Waiting - Effect"
           selector:
             select:
               options:
@@ -356,17 +356,17 @@ blueprint:
                 - "None"
           default: "Pulse"
         s5_color:
-          name: "5. Waiting – Colour"
+          name: "5. Waiting - Colour"
           selector:
             color_rgb:
-          default: [255, 165, 0]
+          default: [212, 0, 255]
           visible:
             field: s5_effect
             operator: not_in
             value:
               - "Rainbow"
         s5_pulse_min_brightness:
-          name: "5. Waiting – Pulse Min Brightness (%)"
+          name: "5. Waiting - Pulse Min Brightness (%)"
           selector:
             number:
               min: 0
@@ -381,7 +381,7 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
         s5_pulse_period:
-          name: "5. Waiting – Pulse Period (s)"
+          name: "5. Waiting - Pulse Period (s)"
           selector:
             number:
               min: 0.1
@@ -402,7 +402,7 @@ blueprint:
       collapsed: true
       input:
         s6_effect:
-          name: "6. Idle – Effect"
+          name: "6. Idle - Effect"
           selector:
             select:
               options:
@@ -415,17 +415,17 @@ blueprint:
                 - "None"
           default: "Pulse"
         s6_color:
-          name: "6. Idle – Colour"
+          name: "6. Idle - Colour"
           selector:
             color_rgb:
-          default: [255, 165, 0]
+          default: [212, 0, 255]
           visible:
             field: s6_effect
             operator: not_in
             value:
               - "Rainbow"
         s6_pulse_min_brightness:
-          name: "6. Idle – Pulse Min Brightness (%)"
+          name: "6. Idle - Pulse Min Brightness (%)"
           selector:
             number:
               min: 0
@@ -440,7 +440,7 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
         s6_pulse_period:
-          name: "6. Idle – Pulse Period (s)"
+          name: "6. Idle - Pulse Period (s)"
           selector:
             number:
               min: 0.1
@@ -461,7 +461,7 @@ blueprint:
       collapsed: true
       input:
         s7_effect:
-          name: "7. Maintenance – Effect"
+          name: "7. Maintenance - Effect"
           selector:
             select:
               options:
@@ -474,17 +474,17 @@ blueprint:
                 - "None"
           default: "Pulse"
         s7_color:
-          name: "7. Maintenance – Colour"
+          name: "7. Maintenance - Colour"
           selector:
             color_rgb:
-          default: [255, 0, 255]
+          default: [255, 170, 0]
           visible:
             field: s7_effect
             operator: not_in
             value:
               - "Rainbow"
         s7_pulse_min_brightness:
-          name: "7. Maintenance – Pulse Min Brightness (%)"
+          name: "7. Maintenance - Pulse Min Brightness (%)"
           selector:
             number:
               min: 0
@@ -499,7 +499,7 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
         s7_pulse_period:
-          name: "7. Maintenance – Pulse Period (s)"
+          name: "7. Maintenance - Pulse Period (s)"
           selector:
             number:
               min: 0.1
@@ -520,7 +520,7 @@ blueprint:
       collapsed: true
       input:
         s8_effect:
-          name: "8. Plate clear – Effect"
+          name: "8. Plate clear - Effect"
           selector:
             select:
               options:
@@ -533,17 +533,17 @@ blueprint:
                 - "None"
           default: "Twinkle"
         s8_color:
-          name: "8. Plate clear – Colour"
+          name: "8. Plate clear - Colour"
           selector:
             color_rgb:
-          default: [255, 255, 0]
+          default: [61, 51, 15]
           visible:
             field: s8_effect
             operator: not_in
             value:
               - "Rainbow"
         s8_pulse_min_brightness:
-          name: "8. Plate clear – Pulse Min Brightness (%)"
+          name: "8. Plate clear - Pulse Min Brightness (%)"
           selector:
             number:
               min: 0
@@ -558,7 +558,7 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
         s8_pulse_period:
-          name: "8. Plate clear – Pulse Period (s)"
+          name: "8. Plate clear - Pulse Period (s)"
           selector:
             number:
               min: 0.1
