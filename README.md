@@ -38,9 +38,9 @@ The Status P2 consists of an ESP32-C3-MINI board with 25 WS2812B LEDs, an ES8311
 | Button         | Tactile (active low)   | GPIO 9                   |
 | UART (console) | CH340 USB-serial       | TX: GPIO 21, RX: GPIO 20 |
 
-There's also a 3-pin header on the back. As per the wiki, this is GND, RGB, and 5V, when looking at the device from above back with the ESP32 module on the left. Unfortunately, this isn't a separate GPIO, it's just daisy-chained off the last DOUT of the last LED in the strip (verified with an external WS2812B). You could potentially add additional external LEDs to the strip, subject to the current limit. However, a secondary problem is that those pin headers are lying flat on the PCB, so it's not possible to get Dupont connectors around them. That plus the hole in the plastic shell make me think they were trying to invent their own connector.
+There's also a 3-pin header on the back. As per the wiki, this is GND, RGB, and 5V, when looking at the device from above back with the ESP32 module on the left. I was rather hoping this would be a separate GPIO so I could hook up a button, but unfortunately it's just daisy-chained off the last DOUT of the last LED in the strip (verified by adding an external WS2812B). You could potentially use this to add additional external LEDs to the strip, subject to the current limit. However, a secondary problem is that those pin headers are lying flat on the PCB, so it's not possible to get Dupont connectors around them. That plus the hole in the plastic shell make me think they were trying to invent their own connector.
 
-The shell around the main board appears to be non-removable and was probably put in place before the heat stakes of the LED strip were placed. I haven't found a way to spudge it open (let me know if you have any success). I was hoping to open it and use one of the spare pins on the ESP32 Mini module for my "plate cleared" button, but I'm likely to have to try and tap into the existing button via the vias below instead.
+The shell around the main board appears to be non-removable and was probably put in place before the heat stakes of the LED strip were placed. I haven't found a way to spudge it open (let me know if you have any success). If I can get in without damaging it, I could use one of the spare pins on the ESP32 Mini module for my "plate cleared" button, but I'm likely to have to try and tap into the existing button via the vias below instead.
 
 ## Installation
 
@@ -198,8 +198,11 @@ Next, import the blueprint:
 ### Configuration
 
 1. Create an `input_number` helper: min 0, max 200, step 0.1, device class Temperature, unit °C. This stores the bed temperature at the point the print finishes. You can create this in advance, or use "Create a new number helper" while configuring the blueprint. Call it something like "<Printer name> Finish Temperature".
-2. Select the printer entities (print status, progress, bed temperature, build plate, queue, maintenance), the Status P2 device and light entity, and the finish temperature helper.
-3. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later.
+2. Click on the blueprint in the blueprints list to create a new entity.
+3. Select the printer entities (print status, progress, bed temperature, build plate, queue, maintenance), the Status P2 device and light entity, and the finish temperature helper.
+4. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later. You can use the testing override at the bottom of the page to force it to display a particular state.
+
+You can repeat these steps for each printer and Status P2 combination you want to configure. Remember to create a unique `input_number` helper for each.
 
 ### States (priority order)
 

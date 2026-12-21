@@ -573,7 +573,33 @@ blueprint:
               - "Progress Up"
               - "Progress Down"
 
+    # --- Testing ---
+    section_testing:
+      name: "Testing"
+      description: >-
+        Use this to override the printer status to test a particular effect.
+        Progress effects will be tested at 60% progress.
+      collapsed: true
+      input:
+        test_override:
+          name: "Force state"
+          selector:
+            select:
+              options:
+                - "Normal"
+                - "1. Printer is in Error"
+                - "2. Printing"
+                - "3. Paused"
+                - "4. Plate cooling"
+                - "5. Idle, plate not clear, job waiting"
+                - "6. Idle, plate not clear, no job"
+                - "7. Idle, maintenance required"
+                - "8. Idle, plate clear"
+          default: "Normal"
+
 variables:
+  test_override: !input test_override
+
   # Printer entities (directly selected as inputs)
 
   printer_print_status_entity: !input printer_print_status_entity
@@ -654,12 +680,68 @@ actions:
         data:
           value: "{{ bed_temperature }}"
 
-  # --- State priority chain (first match wins) ---
+  # --- Determine current state and progress ---
+  - variables:
+      current_state: >-
+        {% if test_override != 'Normal' %}
+          {# User-overridden state #}
+          {{ test_override.split('.')[0] }}
+        {% elif print_status in ['failed', 'offline', 'unknown', 'unavailable'] %}
+          {# State 1: Error #}
+          1
+        {% elif print_status in ['printing', 'preparing', 'slicing'] %}
+          {# State 2: Printing #}
+          2
+        {% elif print_status == 'paused' %}
+          {# State 3: Paused #}
+          3
+        {% elif print_status == 'finished'
+               and bed_temperature > plate_cool_threshold
+               and finish_temperature > plate_cool_threshold %}
+          {# State 4: Cooling #}
+          4
+        {% elif build_plate and next_job %}
+          {# State 5: Idle, plate not clear, job waiting #}
+          5
+        {% elif build_plate and not next_job %}
+          {# State 6: Idle, plate not clear, no job #}
+          6
+        {% elif maintenance | lower == 'overdue' %}
+          {# State 7: Idle, maintenance required #}
+          7
+        {% else %}
+          {# State 8: Idle, plate clear #}
+          8
+        {% endif %}
+      current_progress: >-
+        {% if test_override != 'Normal' %}
+          {# User-overridden state #}
+          60
+        {% elif current_state | int in [2, 3] %}
+          {# Printing/Paused #}
+          {{ progress | round(0) | int }}
+        {% elif current_state | int == 4 %}
+          {# Cooling #}
+          {{ ((finish_temperature - bed_temperature)
+             / (finish_temperature - plate_cool_threshold) * 100)
+             | clamp(0, 100) | round(0) | int }}
+        {% else %}
+          0
+        {% endif %}
+
+  # Set the progress regardless of state
+  - action: number.set_value
+    target:
+      entity_id: "{{ progress_num }}"
+    data:
+      value: "{{ current_progress | int }}"
+
+  # --- Apply effect for current state ---
   - choose:
-      # State 1: Error
+      # State 1
       - conditions:
           - condition: template
-            value_template: "{{ print_status in ['failed', 'offline', 'unknown', 'unavailable'] }}"
+            value_template: "{{ current_state | int == 1 }}"
         sequence:
           - action: number.set_value
             target:
@@ -678,16 +760,11 @@ actions:
               rgb_color: !input s1_color
               effect: !input s1_effect
 
-      # State 2: Printing
+      # State 2
       - conditions:
           - condition: template
-            value_template: "{{ print_status == 'printing' or print_status == 'preparing' or print_status == 'slicing' }}"
+            value_template: "{{ current_state | int == 2 }}"
         sequence:
-          - action: number.set_value
-            target:
-              entity_id: "{{ progress_num }}"
-            data:
-              value: "{{ progress | round(0) | int }}"
           - action: number.set_value
             target:
               entity_id: "{{ pulse_min_num }}"
@@ -705,16 +782,11 @@ actions:
               rgb_color: !input s2_color
               effect: !input s2_effect
 
-      # State 3: Paused
+      # State 3
       - conditions:
           - condition: template
-            value_template: "{{ print_status == 'paused' }}"
+            value_template: "{{ current_state | int == 3 }}"
         sequence:
-          - action: number.set_value
-            target:
-              entity_id: "{{ progress_num }}"
-            data:
-              value: "{{ progress | round(0) | int }}"
           - action: number.set_value
             target:
               entity_id: "{{ pulse_min_num }}"
@@ -732,26 +804,11 @@ actions:
               rgb_color: !input s3_color
               effect: !input s3_effect
 
-      # Beyond this point, we can only be in one of the idle states (finished, idle)
-
-      # State 4: Cooling
+      # State 4
       - conditions:
           - condition: template
-            value_template: >-
-              {{ print_status == 'finished'
-                 and bed_temperature > plate_cool_threshold
-                 and finish_temperature > plate_cool_threshold }}
+            value_template: "{{ current_state | int == 4 }}"
         sequence:
-          - variables:
-              cool_pct: >-
-                {{ ((finish_temperature - bed_temperature)
-                   / (finish_temperature - plate_cool_threshold) * 100)
-                   | clamp(0, 100) | round(0) | int }}
-          - action: number.set_value
-            target:
-              entity_id: "{{ progress_num }}"
-            data:
-              value: "{{ cool_pct }}"
           - action: number.set_value
             target:
               entity_id: "{{ pulse_min_num }}"
@@ -769,12 +826,10 @@ actions:
               rgb_color: !input s4_color
               effect: !input s4_effect
 
-      # State 5: Idle, plate not clear, job waiting
+      # State 5
       - conditions:
           - condition: template
-            value_template: >-
-              {{ build_plate
-                 and next_job }}
+            value_template: "{{ current_state | int == 5 }}"
         sequence:
           - action: number.set_value
             target:
@@ -793,12 +848,10 @@ actions:
               rgb_color: !input s5_color
               effect: !input s5_effect
 
-      # State 6: Idle, plate not clear, no job waiting
+      # State 6
       - conditions:
           - condition: template
-            value_template: >-
-              {{ build_plate
-                 and not next_job }}
+            value_template: "{{ current_state | int == 6 }}"
         sequence:
           - action: number.set_value
             target:
@@ -817,13 +870,10 @@ actions:
               rgb_color: !input s6_color
               effect: !input s6_effect
 
-      # Beyond this point, the plate is clear
-
-      # State 7: Idle, maintenance required
+      # State 7
       - conditions:
           - condition: template
-            value_template: >-
-              {{ maintenance == 'overdue' }}
+            value_template: "{{ current_state | int == 7 }}"
         sequence:
           - action: number.set_value
             target:
@@ -842,7 +892,7 @@ actions:
               rgb_color: !input s7_color
               effect: !input s7_effect
 
-    # State 8: Idle, plate clear, no maintenance required
+    # State 8 (default)
     default:
       - action: number.set_value
         target:
