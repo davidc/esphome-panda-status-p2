@@ -176,7 +176,8 @@ light:
     num_leds: 25
     chipset: WS2812
     channel_colors: GRB
-    color_correct: [100%, 90%, 75%]
+    gamma_correct: 1.5 # Fixes the LEDs going really red at low brightness
+    color_correct: [100%, 90%, 75%] # Fixes inconsistent brightness of blue and green at high brightness
     on_state:
       # Clear the _Device Status effect if HA sets a colour without changing effect, or tries to set this effect.
       - if:
