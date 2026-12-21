@@ -15,6 +15,8 @@ blueprint:
       input:
         printer_print_status_entity:
           name: Print status entity
+          description: >-
+            Be careful to choose "Print status" and not "Print stage"
           selector:
             entity:
               integration: bambuddy
@@ -53,7 +55,6 @@ blueprint:
 
         printer_maintenance_entity:
           name: Maintenance entity
-          description: "The 'Maintenance' sensor (OK / Due soon / Overdue)"
           selector:
             entity:
               integration: bambuddy
@@ -128,7 +129,6 @@ blueprint:
             operator: not_in
             value:
               - "Rainbow"
-              - "None"
         s1_pulse_min_brightness:
           name: "1. Error – Pulse Min Brightness (%)"
           selector:
@@ -188,7 +188,6 @@ blueprint:
             operator: not_in
             value:
               - "Rainbow"
-              - "None"
         s2_pulse_min_brightness:
           name: "2. Printing – Pulse Min Brightness (%)"
           selector:
@@ -248,7 +247,6 @@ blueprint:
             operator: not_in
             value:
               - "Rainbow"
-              - "None"
         s3_pulse_min_brightness:
           name: "3. Paused – Pulse Min Brightness (%)"
           selector:
@@ -308,7 +306,6 @@ blueprint:
             operator: not_in
             value:
               - "Rainbow"
-              - "None"
         s4_pulse_min_brightness:
           name: "4. Cooling – Pulse Min Brightness (%)"
           selector:
@@ -368,7 +365,6 @@ blueprint:
             operator: not_in
             value:
               - "Rainbow"
-              - "None"
         s5_pulse_min_brightness:
           name: "5. Waiting – Pulse Min Brightness (%)"
           selector:
@@ -428,7 +424,6 @@ blueprint:
             operator: not_in
             value:
               - "Rainbow"
-              - "None"
         s6_pulse_min_brightness:
           name: "6. Idle – Pulse Min Brightness (%)"
           selector:
@@ -488,7 +483,6 @@ blueprint:
             operator: not_in
             value:
               - "Rainbow"
-              - "None"
         s7_pulse_min_brightness:
           name: "7. Maintenance – Pulse Min Brightness (%)"
           selector:
@@ -548,7 +542,6 @@ blueprint:
             operator: not_in
             value:
               - "Rainbow"
-              - "None"
         s8_pulse_min_brightness:
           name: "8. Plate clear – Pulse Min Brightness (%)"
           selector:
@@ -830,7 +823,7 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ maintenance == 'Overdue' }}
+              {{ maintenance == 'overdue' }}
         sequence:
           - action: number.set_value
             target:
