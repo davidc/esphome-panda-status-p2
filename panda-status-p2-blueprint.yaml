@@ -1,0 +1,869 @@
+blueprint:
+  name: "Panda Status P2"
+  domain: automation
+  author: davidc
+  source_url: https://github.com/davidc/esphome-panda-status-p2/blob/main/panda-status-p2-blueprint.yaml
+  homeassistant:
+    min_version: "2026.11.0"
+  input:
+    section_printer:
+      name: "Printer entities"
+      description: >-
+        Select the required entities for the printer you want the Status P2 to monitor.
+        Yes, it's annoying to have to select them all individually, but this is the only way
+        given current HA limitations to limit the automation to trigger on events we care about.
+      input:
+        printer_print_status_entity:
+          name: Print status entity
+          selector:
+            entity:
+              integration: bambuddy
+              domain: sensor
+              device_class: enum
+
+        printer_progress_entity:
+          name: Progress entity
+          selector:
+            entity:
+              integration: bambuddy
+              domain: sensor
+
+        printer_bed_temperature_entity:
+          name: Bed temperature entity
+          selector:
+            entity:
+              integration: bambuddy
+              domain: sensor
+              device_class: temperature
+
+        printer_build_plate_entity:
+          name: Build plate entity
+          selector:
+            entity:
+              integration: bambuddy
+              domain: binary_sensor
+              device_class: problem
+
+        printer_queue_entity:
+          name: Queue entity
+          selector:
+            entity:
+              integration: bambuddy
+              domain: sensor
+
+        printer_maintenance_entity:
+          name: Maintenance entity
+          description: "The 'Maintenance' sensor (OK / Due soon / Overdue)"
+          selector:
+            entity:
+              integration: bambuddy
+              domain: sensor
+
+    section_status_p2:
+      name: "Status P2"
+      description: "Select the ESPHome Status P2 device."
+      input:
+        status_p2:
+          name: "Status P2"
+          description: "The Status P2 ESPHome device"
+          selector:
+            device:
+              filter:
+                - integration: esphome
+                  model: panda-status-p2
+        status_p2_led_strip:
+          name: "Status P2 LED strip entity"
+          selector:
+            entity:
+              filter:
+                - integration: esphome
+                  domain: light
+                  device:
+                    model: panda-status-p2
+
+    section_helpers:
+      name: "Helpers"
+      description: >-
+        You need a number helper to record the temperature at the end of printing, so we can
+        gauge the progress towards cooldown. You need one for each printer (one for each instance
+        of this blueprint).
+
+        If you don't already have one, create one using "Create a new number helper" from the dropdown.
+        Parameters should be min 0, max 200, step 0.1, device class Temperature, unit of measurement
+            &deg;C.
+      input:
+        finish_temperature_entity:
+          name: "Finish temperature helper"
+          description: >-
+            An input_number helper that stores the plate temperature at the point the print finishes.
+          selector:
+            entity:
+              domain: input_number
+
+    # --- State 1: Error ---
+    section_state1:
+      name: "Effect for state 1 (Printer is in Error)"
+      collapsed: true
+      input:
+        s1_effect:
+          name: "1. Error – Effect"
+          selector:
+            select:
+              options:
+                - "Pulse"
+                - "Progress Up"
+                - "Progress Down"
+                - "Scan"
+                - "Twinkle"
+                - "Rainbow"
+                - "None"
+          default: "Pulse"
+        s1_color:
+          name: "1. Error – Colour"
+          selector:
+            color_rgb:
+          default: [255, 0, 0]
+          visible:
+            field: s1_effect
+            operator: not_in
+            value:
+              - "Rainbow"
+              - "None"
+        s1_pulse_min_brightness:
+          name: "1. Error – Pulse Min Brightness (%)"
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 1
+          default: 50
+          visible:
+            field: s1_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+        s1_pulse_period:
+          name: "1. Error – Pulse Period (s)"
+          selector:
+            number:
+              min: 0.1
+              max: 60
+              step: 0.1
+          default: 0.5
+          visible:
+            field: s1_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+
+    # --- State 2: Printing ---
+    section_state2:
+      name: "Effect for state 2 (Printing)"
+      collapsed: true
+      input:
+        s2_effect:
+          name: "2. Printing – Effect"
+          selector:
+            select:
+              options:
+                - "Pulse"
+                - "Progress Up"
+                - "Progress Down"
+                - "Scan"
+                - "Twinkle"
+                - "Rainbow"
+                - "None"
+          default: "Progress Up"
+        s2_color:
+          name: "2. Printing – Colour"
+          selector:
+            color_rgb:
+          default: [255, 255, 0]
+          visible:
+            field: s2_effect
+            operator: not_in
+            value:
+              - "Rainbow"
+              - "None"
+        s2_pulse_min_brightness:
+          name: "2. Printing – Pulse Min Brightness (%)"
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 1
+          default: 100
+          visible:
+            field: s2_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+        s2_pulse_period:
+          name: "2. Printing – Pulse Period (s)"
+          selector:
+            number:
+              min: 0.1
+              max: 60
+              step: 0.1
+          default: 2.0
+          visible:
+            field: s2_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+
+    # --- State 3: Paused ---
+    section_state3:
+      name: "Effect for state 3 (Paused)"
+      collapsed: true
+      input:
+        s3_effect:
+          name: "3. Paused – Effect"
+          selector:
+            select:
+              options:
+                - "Pulse"
+                - "Progress Up"
+                - "Progress Down"
+                - "Scan"
+                - "Twinkle"
+                - "Rainbow"
+                - "None"
+          default: "Progress Up"
+        s3_color:
+          name: "3. Paused – Colour"
+          selector:
+            color_rgb:
+          default: [255, 255, 0]
+          visible:
+            field: s3_effect
+            operator: not_in
+            value:
+              - "Rainbow"
+              - "None"
+        s3_pulse_min_brightness:
+          name: "3. Paused – Pulse Min Brightness (%)"
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 1
+          default: 50
+          visible:
+            field: s3_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+        s3_pulse_period:
+          name: "3. Paused – Pulse Period (s)"
+          selector:
+            number:
+              min: 0.1
+              max: 60
+              step: 0.1
+          default: 0.5
+          visible:
+            field: s3_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+
+    # --- State 4: Cooling ---
+    section_state4:
+      name: "Effect for state 4 (Plate cooling)"
+      collapsed: true
+      input:
+        s4_effect:
+          name: "4. Cooling – Effect"
+          selector:
+            select:
+              options:
+                - "Pulse"
+                - "Progress Up"
+                - "Progress Down"
+                - "Scan"
+                - "Twinkle"
+                - "Rainbow"
+                - "None"
+          default: "Progress Down"
+        s4_color:
+          name: "4. Cooling – Colour"
+          selector:
+            color_rgb:
+          default: [64, 182, 221]
+          visible:
+            field: s4_effect
+            operator: not_in
+            value:
+              - "Rainbow"
+              - "None"
+        s4_pulse_min_brightness:
+          name: "4. Cooling – Pulse Min Brightness (%)"
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 1
+          default: 50
+          visible:
+            field: s4_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+        s4_pulse_period:
+          name: "4. Cooling – Pulse Period (s)"
+          selector:
+            number:
+              min: 0.1
+              max: 60
+              step: 0.1
+          default: 2.0
+          visible:
+            field: s4_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+
+    # --- State 5: Idle, plate not clear, job waiting ---
+    section_state5:
+      name: "Effect for state 5 (Idle, plate not clear, job waiting)"
+      collapsed: true
+      input:
+        s5_effect:
+          name: "5. Waiting – Effect"
+          selector:
+            select:
+              options:
+                - "Pulse"
+                - "Progress Up"
+                - "Progress Down"
+                - "Scan"
+                - "Twinkle"
+                - "Rainbow"
+                - "None"
+          default: "Pulse"
+        s5_color:
+          name: "5. Waiting – Colour"
+          selector:
+            color_rgb:
+          default: [255, 165, 0]
+          visible:
+            field: s5_effect
+            operator: not_in
+            value:
+              - "Rainbow"
+              - "None"
+        s5_pulse_min_brightness:
+          name: "5. Waiting – Pulse Min Brightness (%)"
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 1
+          default: 50
+          visible:
+            field: s5_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+        s5_pulse_period:
+          name: "5. Waiting – Pulse Period (s)"
+          selector:
+            number:
+              min: 0.1
+              max: 60
+              step: 0.1
+          default: 0.5
+          visible:
+            field: s5_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+
+    # --- State 6: Idle, plate not clear, no job ---
+    section_state6:
+      name: "Effect for state 6 (Idle, plate not clear, no job)"
+      collapsed: true
+      input:
+        s6_effect:
+          name: "6. Idle – Effect"
+          selector:
+            select:
+              options:
+                - "Pulse"
+                - "Progress Up"
+                - "Progress Down"
+                - "Scan"
+                - "Twinkle"
+                - "Rainbow"
+                - "None"
+          default: "Pulse"
+        s6_color:
+          name: "6. Idle – Colour"
+          selector:
+            color_rgb:
+          default: [255, 165, 0]
+          visible:
+            field: s6_effect
+            operator: not_in
+            value:
+              - "Rainbow"
+              - "None"
+        s6_pulse_min_brightness:
+          name: "6. Idle – Pulse Min Brightness (%)"
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 1
+          default: 50
+          visible:
+            field: s6_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+        s6_pulse_period:
+          name: "6. Idle – Pulse Period (s)"
+          selector:
+            number:
+              min: 0.1
+              max: 60
+              step: 0.1
+          default: 2.0
+          visible:
+            field: s6_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+
+    # --- State 7: Idle, maintenance required ---
+    section_state7:
+      name: "Effect for state 7 (Idle, maintenance required)"
+      collapsed: true
+      input:
+        s7_effect:
+          name: "7. Maintenance – Effect"
+          selector:
+            select:
+              options:
+                - "Pulse"
+                - "Progress Up"
+                - "Progress Down"
+                - "Scan"
+                - "Twinkle"
+                - "Rainbow"
+                - "None"
+          default: "Pulse"
+        s7_color:
+          name: "7. Maintenance – Colour"
+          selector:
+            color_rgb:
+          default: [255, 0, 255]
+          visible:
+            field: s7_effect
+            operator: not_in
+            value:
+              - "Rainbow"
+              - "None"
+        s7_pulse_min_brightness:
+          name: "7. Maintenance – Pulse Min Brightness (%)"
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 1
+          default: 50
+          visible:
+            field: s7_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+        s7_pulse_period:
+          name: "7. Maintenance – Pulse Period (s)"
+          selector:
+            number:
+              min: 0.1
+              max: 60
+              step: 0.1
+          default: 2.0
+          visible:
+            field: s7_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+
+    # --- State 8: Idle, plate clear ---
+    section_state8:
+      name: "Effect for state 8 (Idle, plate clear)"
+      collapsed: true
+      input:
+        s8_effect:
+          name: "8. Plate clear – Effect"
+          selector:
+            select:
+              options:
+                - "Pulse"
+                - "Progress Up"
+                - "Progress Down"
+                - "Scan"
+                - "Twinkle"
+                - "Rainbow"
+                - "None"
+          default: "Twinkle"
+        s8_color:
+          name: "8. Plate clear – Colour"
+          selector:
+            color_rgb:
+          default: [255, 255, 0]
+          visible:
+            field: s8_effect
+            operator: not_in
+            value:
+              - "Rainbow"
+              - "None"
+        s8_pulse_min_brightness:
+          name: "8. Plate clear – Pulse Min Brightness (%)"
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 1
+          default: 50
+          visible:
+            field: s8_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+        s8_pulse_period:
+          name: "8. Plate clear – Pulse Period (s)"
+          selector:
+            number:
+              min: 0.1
+              max: 60
+              step: 0.1
+          default: 2.0
+          visible:
+            field: s8_effect
+            operator: in
+            value:
+              - "Pulse"
+              - "Progress Up"
+              - "Progress Down"
+
+variables:
+  # Printer entities (directly selected as inputs)
+
+  printer_print_status_entity: !input printer_print_status_entity
+  printer_progress_entity: !input printer_progress_entity
+  printer_bed_temperature_entity: !input printer_bed_temperature_entity
+  printer_build_plate_entity: !input printer_build_plate_entity
+  printer_queue_entity: !input printer_queue_entity
+  printer_maintenance_entity: !input printer_maintenance_entity
+  status_p2: !input status_p2
+  finish_temperature_entity: !input finish_temperature_entity
+
+  # Status P2 entities (looked up from device)
+
+  led_strip: !input status_p2_led_strip
+  progress_num: >-
+    {{ device_entities(status_p2)
+       | select('match', 'number.')
+       | select('match', '.*progress.*') | first }}
+  pulse_min_num: >-
+    {{ device_entities(status_p2)
+       | select('match', 'number.')
+       | select('match', '.*pulse.*min.*') | first }}
+  pulse_period_num: >-
+    {{ device_entities(status_p2)
+       | select('match', 'number.')
+       | select('match', '.*pulse.*period.*') | first }}
+
+  # Calculated values
+
+  print_status: "{{ states(printer_print_status_entity) }}"
+  progress: "{{ states(printer_progress_entity) | float(0) }}"
+  bed_temperature: "{{ states(printer_bed_temperature_entity) | float(0) }}"
+  build_plate: "{{ states(printer_build_plate_entity) == 'on' }}"
+  next_job: "{{ state_attr(printer_queue_entity, 'next_job') }}"
+  finish_temperature: "{{ states(finish_temperature_entity) | float(0) }}"
+  maintenance: "{{ states(printer_maintenance_entity) }}"
+  # Plate cooled threshold is hardwired for now, pending an update to hacs_bambuddy https://github.com/Spegeli/hacs_bambuddy/issues/34
+  plate_cool_threshold: 35.0
+
+triggers:
+  - trigger: state
+    entity_id: !input printer_print_status_entity
+  - trigger: state
+    entity_id: !input printer_progress_entity
+  - trigger: state
+    entity_id: !input printer_bed_temperature_entity
+  - trigger: state
+    entity_id: !input printer_build_plate_entity
+  - trigger: state
+    entity_id: !input printer_queue_entity
+  - trigger: state
+    entity_id: !input printer_maintenance_entity
+
+  # Update immediately on device boot:
+  - trigger: state
+    entity_id: !input status_p2_led_strip
+    from: unavailable
+
+  # Update immediately on any automation reloaded. This catches our inputs being changed, triggering us to be reloaded.
+  # We run unnecessarily on any automation reloading, since we can't filter it on just ourselves, nor is there an event
+  # for our inputs being changed, but in practice reloading isn't very frequent.
+  - trigger: event
+    event_type: automation_reloaded
+
+conditions: []
+
+actions:
+  # --- Record plate temp when print finishes ---
+  - if:
+      - condition: template
+        value_template: "{{ trigger is defined
+                            and trigger.get('to_state') is not none
+                            and trigger.get('to_state').state == 'finished' }}"
+    then:
+      - action: input_number.set_value
+        target:
+          entity_id: !input finish_temperature_entity
+        data:
+          value: "{{ bed_temperature }}"
+
+  # --- State priority chain (first match wins) ---
+  - choose:
+      # State 1: Error
+      - conditions:
+          - condition: template
+            value_template: "{{ print_status in ['failed', 'offline', 'unknown', 'unavailable'] }}"
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_min_num }}"
+            data:
+              value: !input s1_pulse_min_brightness
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_period_num }}"
+            data:
+              value: !input s1_pulse_period
+          - action: light.turn_on
+            target:
+              entity_id: "{{ led_strip }}"
+            data:
+              rgb_color: !input s1_color
+              effect: !input s1_effect
+
+      # State 2: Printing
+      - conditions:
+          - condition: template
+            value_template: "{{ print_status == 'printing' or print_status == 'preparing' or print_status == 'slicing' }}"
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ progress_num }}"
+            data:
+              value: "{{ progress | round(0) | int }}"
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_min_num }}"
+            data:
+              value: !input s2_pulse_min_brightness
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_period_num }}"
+            data:
+              value: !input s2_pulse_period
+          - action: light.turn_on
+            target:
+              entity_id: "{{ led_strip }}"
+            data:
+              rgb_color: !input s2_color
+              effect: !input s2_effect
+
+      # State 3: Paused
+      - conditions:
+          - condition: template
+            value_template: "{{ print_status == 'paused' }}"
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ progress_num }}"
+            data:
+              value: "{{ progress | round(0) | int }}"
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_min_num }}"
+            data:
+              value: !input s3_pulse_min_brightness
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_period_num }}"
+            data:
+              value: !input s3_pulse_period
+          - action: light.turn_on
+            target:
+              entity_id: "{{ led_strip }}"
+            data:
+              rgb_color: !input s3_color
+              effect: !input s3_effect
+
+      # Beyond this point, we can only be in one of the idle states (finished, idle)
+
+      # State 4: Cooling
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ print_status == 'finished'
+                 and bed_temperature > plate_cool_threshold
+                 and finish_temperature > plate_cool_threshold }}
+        sequence:
+          - variables:
+              cool_pct: >-
+                {{ ((finish_temperature - bed_temperature)
+                   / (finish_temperature - plate_cool_threshold) * 100)
+                   | clamp(0, 100) | round(0) | int }}
+          - action: number.set_value
+            target:
+              entity_id: "{{ progress_num }}"
+            data:
+              value: "{{ cool_pct }}"
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_min_num }}"
+            data:
+              value: !input s4_pulse_min_brightness
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_period_num }}"
+            data:
+              value: !input s4_pulse_period
+          - action: light.turn_on
+            target:
+              entity_id: "{{ led_strip }}"
+            data:
+              rgb_color: !input s4_color
+              effect: !input s4_effect
+
+      # State 5: Idle, plate not clear, job waiting
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ build_plate
+                 and next_job }}
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_min_num }}"
+            data:
+              value: !input s5_pulse_min_brightness
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_period_num }}"
+            data:
+              value: !input s5_pulse_period
+          - action: light.turn_on
+            target:
+              entity_id: "{{ led_strip }}"
+            data:
+              rgb_color: !input s5_color
+              effect: !input s5_effect
+
+      # State 6: Idle, plate not clear, no job waiting
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ build_plate
+                 and not next_job }}
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_min_num }}"
+            data:
+              value: !input s6_pulse_min_brightness
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_period_num }}"
+            data:
+              value: !input s6_pulse_period
+          - action: light.turn_on
+            target:
+              entity_id: "{{ led_strip }}"
+            data:
+              rgb_color: !input s6_color
+              effect: !input s6_effect
+
+      # Beyond this point, the plate is clear
+
+      # State 7: Idle, maintenance required
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ maintenance == 'Overdue' }}
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_min_num }}"
+            data:
+              value: !input s7_pulse_min_brightness
+          - action: number.set_value
+            target:
+              entity_id: "{{ pulse_period_num }}"
+            data:
+              value: !input s7_pulse_period
+          - action: light.turn_on
+            target:
+              entity_id: "{{ led_strip }}"
+            data:
+              rgb_color: !input s7_color
+              effect: !input s7_effect
+
+    # State 8: Idle, plate clear, no maintenance required
+    default:
+      - action: number.set_value
+        target:
+          entity_id: "{{ pulse_min_num }}"
+        data:
+          value: !input s8_pulse_min_brightness
+      - action: number.set_value
+        target:
+          entity_id: "{{ pulse_period_num }}"
+        data:
+          value: !input s8_pulse_period
+      - action: light.turn_on
+        target:
+          entity_id: "{{ led_strip }}"
+        data:
+          rgb_color: !input s8_color
+          effect: !input s8_effect

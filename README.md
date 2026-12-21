@@ -4,9 +4,9 @@ ESPHome firmware for the Biqu (BIGTREETECH) Panda Status P2, replacing the vendo
 
 ## Why ESPHome?
 
-I already use [Home Assistant](https://www.home-assistant.io/) and [Bambuddy](https://bambuddy.cool/), together with the [HA Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy). There is no need for the Panda Status P2 to be communicating directly with the printer.
+I already use [Home Assistant](https://www.home-assistant.io/) and [Bambuddy](https://bambuddy.cool/), together with the [HA Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy).
 
-Moreover, it wouldn't be able to integrate with Bambuddy - for example, I want a particular effect if the plate needs clearing because a queue item is waiting. I also want to wire in a button to mark the plate as cleared (currently I have a separate Zigbee button).
+There is no need for another device to be communicating directly with the printer. Moreover, it wouldn't be able to integrate with Bambuddy - for example, I want a particular effect if the plate needs clearing because a queue item is waiting. I also want to wire in a button to mark the plate as cleared (currently I have a separate Zigbee button).
 
 The stock firmware is a closed binary with no source, no API, and no way to control it or integrate with Home Assistant. ESPHome provides native HA integration, with the lights, sensors, and controls appearing as first-class entities.
 
@@ -16,9 +16,11 @@ The two existing open-source firmwares for the Status P2 (PandaStatusOS and Pand
 
 The firmware provides custom effects for you to use to indicate device and printing status, optional OTA upgrades, provisioning (captive portal and Improv), and runs entirely locally without any cloud connectivity or direct printer connectivity.
 
-It does not automatically do anything; HA automations are required to control the status bar (a blueprint will come in phase 2 of this project).
-
 Note that this firmware is only for the Status P2, I have not used any other variant of Biqu's Status. Notably, the underside of my unit says "Panda Status V2.0". If yours has any other version, proceed only with caution.
+
+## Automations
+
+The firmware itself does nothing and does not connect to the printer. It is designed to be controlled exclusively by Home Assistant. You can write automations to control any of the functionality yourself, or if you're also using Bambuddy and the HA Bambuddy integration, you can use my blueprint (described later) to automatically trigger based on Bambuddy status.
 
 ## Status P2 Hardware
 
@@ -170,3 +172,62 @@ Button events are passed through to HA, with one exception: if the button is hel
 ### Mic Level
 
 The microphone is deactivated unless the VU Meter effect is in use, so the Mic Level entity is "unknown" except when running this effect.
+
+## Blueprint
+
+### What it does
+
+The blueprint monitors your printer's state (via the [Bambuddy](https://github.com/Spegeli/hacs_bambuddy) integration) and sets the Status P2's light effect and colour accordingly to some predefined rules. It also drives the **Progress Percentage** entity to show print progress or plate cooling progress.
+
+### Mode of operation
+
+The automation triggers on changes to the printer's print status, progress, bed temperature, build plate clear status, queue, and maintenance entities. It also triggers when the Status P2 boots (so it immediately displays the correct state after a power cycle) and when any automation is reloaded (so your changes to blueprint configuration take effect without waiting for the next printer event).
+
+Each time it's triggered, it evaluates the current printer state against a priority list and sets the appropriate effect and colour parameters on the Status P2. The first matching state wins.
+
+When the print status transitions to "finished", the current bed temperature is recorded into a number helper. This is used to calculate cooling progress for State 4 (Cooling).
+
+### Installation
+
+Please note that you need the HA Bambuddy integration version v2.3.0-beta.1 or later, or you won't have a Queue entity. To update to this beta version, go to the Bambuddy extension in Marketplace and choose to install a specific version from the top right menu.
+
+Next, import the blueprint:
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdavidc%2Fesphome-panda-status-p2%2Fblob%2Fmaster%2Fpanda-status-p2-blueprint.yaml)
+
+### Configuration
+
+1. Create an `input_number` helper: min 0, max 200, step 0.1, device class Temperature, unit °C. This stores the bed temperature at the point the print finishes. You can create this in advance, or use "Create a new number helper" while configuring the blueprint. Call it something like "<Printer name> Finish Temperature".
+2. Select the printer entities (print status, progress, bed temperature, build plate, queue, maintenance), the Status P2 device and light entity, and the finish temperature helper.
+3. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later.
+
+### States (priority order)
+
+The first matching state wins. If none match, the light is set to the State 8 effect.
+
+| #   | State                              | Condition                                                           | Default effect | Default colour | Default pulse min  | Default pulse period |
+| --- | ---------------------------------- | ------------------------------------------------------------------- | -------------- | -------------- | ------------------ | -------------------- |
+| 1   | Error                              | Print status is `failed`, `offline`, `unknown`, or `unavailable`    | Pulse          | Red            | 50%                | 0.5s                 |
+| 2   | Printing                           | Print status is `printing`, `preparing`, or `slicing`               | Progress Up    | Yellow         | 100% (non-pulsing) | 2s                   |
+| 3   | Paused                             | Print status is `paused`                                            | Progress Up    | Yellow         | 50%                | 0.5s                 |
+| 4   | Cooling                            | Print status is `finished`, bed temp > 35°C, and finish temp > 35°C | Progress Down  | Light blue     | 50%                | 2s                   |
+| 5   | Idle, plate not clear, job waiting | Build plate is "Needs clearing" and a job is in the queue           | Pulse          | Orange         | 50%                | 0.5s                 |
+| 6   | Idle, plate not clear, no job      | Build plate is "Needs clearing" and no job in the queue             | Pulse          | Orange         | 50%                | 2s                   |
+| 7   | Idle, maintenance required         | Maintenance is "Overdue" (plate is clear)                           | Pulse          | Magenta        | 50%                | 2s                   |
+| 8   | Idle, plate clear                  | Everything else (plate clear, no overdue maintenance)               | Twinkle        | Yellow         | 50%                | 2s                   |
+
+**Notes:**
+
+- States 2 and 3 set the **Progress Percentage** to the printer's current print progress (0–100).
+- State 4 sets the **Progress Percentage** to the cooling progress from the start temperature (at which the printing finished) down to the target temperature. The target temperature is currently hardwired at 35&deg;C pending [a feature request in hacs-bambuddy](https://github.com/Spegeli/hacs_bambuddy/issues/34).
+- Setting **Pulse Min Brightness** to 100% makes a progress effect non-pulsing. This is the default for State 2 (Printing).
+
+### Updating the blueprint
+
+On the blueprints list, click the three dots next to the Panda Status P2 blueprint, and choose "Re-import blueprint".
+
+## Future Work
+
+I need to test all the states thoroughly next time I'm printing.
+
+I also need to solder on an external button and add an automation to inform Bambuddy that the plate has been cleared.
