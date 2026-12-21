@@ -1,16 +1,14 @@
 # ESPHome Firmware for Panda Status P2
 
-ESPHome firmware for the Biqu (BIGTREETECH) Panda Status P2, replacing the vendor's closed-source firmware with a fully open-source customisable alternative.
+ESPHome firmware for the Biqu (BIGTREETECH) Panda Status P2, a slim light bar that attaches to a Bambu Lab printer. This replaces the vendor's closed-source firmware with a fully open-source customisable alternative.
 
 ## Why ESPHome?
 
-I already use [Home Assistant](https://www.home-assistant.io/) and [Bambuddy](https://bambuddy.cool/), together with the [HA Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy).
+The stock firmware is a closed binary with no source, no API, and no way to control it or integrate with Home Assistant. Furthermore, it requires a direct connection with the printer. The two existing alternative firmwares for the Status P2 (PandaStatusOS and Panda-State) are the most horrific AI slop, so I wanted to start from scratch using ESPHome as a foundation.
 
-There is no need for another device to be communicating directly with the printer. Moreover, it wouldn't be able to integrate with Bambuddy - for example, I want a particular effect if the plate needs clearing because a queue item is waiting. I also want to wire in a button to mark the plate as cleared (currently I have a separate Zigbee button).
+ESPHome provides native HA integration, with the lights, sensors, and controls appearing as first-class entities. This firmware doesn't connect to the printer. It turns the hardware into a dumb light bar controlled by Home Assistant, which you can drive from any source (printer integrations, automations, scenes, etc.).
 
-The stock firmware is a closed binary with no source, no API, and no way to control it or integrate with Home Assistant. ESPHome provides native HA integration, with the lights, sensors, and controls appearing as first-class entities.
-
-The two existing open-source firmwares for the Status P2 (PandaStatusOS and Panda-State) are the most horrific AI slop, so I wanted to start from scratch using ESPHome as a foundation.
+Personally, I use [Bambuddy](https://bambuddy.cool/) with the [HA Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy), so I have supplied a blueprint to show specific effects based on not just the printer state but the queue state and plate clear state. But the firmware itself has no dependency on Bambuddy or any integration, so you can also drive it directly from your own automations.
 
 ## The Firmware
 
@@ -20,7 +18,7 @@ Note that this firmware is only for the Status P2, I have not used any other var
 
 ## Automations
 
-The firmware itself does nothing and does not connect to the printer. It is designed to be controlled exclusively by Home Assistant. You can write automations to control any of the functionality yourself, or if you're also using Bambuddy and the HA Bambuddy integration, you can use my blueprint (described later) to automatically trigger based on Bambuddy status.
+The firmware itself does nothing and needs to be controlled by Home Assistant to do anything useful. You can write automations to control any of the functionality yourself, or if you're also using Bambuddy and the HA Bambuddy integration, you can use [my blueprint](#blueprint) to automatically trigger based on Bambuddy status.
 
 ## Status P2 Hardware
 
@@ -38,6 +36,8 @@ The Status P2 consists of an ESP32-C3-MINI board with 25 WS2812B LEDs, an ES8311
 | Button         | Tactile (active low)   | GPIO 9                   |
 | UART (console) | CH340 USB-serial       | TX: GPIO 21, RX: GPIO 20 |
 
+I do not know why it has a microphone. In a desperate attempt to find a use for it, I've added a "VU Meter" effect. The microphone is turned off when not in use.
+
 There's also a 3-pin header on the back. As per the wiki, this is GND, RGB, and 5V, when looking at the device from above back with the ESP32 module on the left. I was rather hoping this would be a separate GPIO so I could hook up a button, but unfortunately it's just daisy-chained off the last DOUT of the last LED in the strip (verified by adding an external WS2812B). You could potentially use this to add additional external LEDs to the strip, subject to the current limit. However, a secondary problem is that those pin headers are lying flat on the PCB, so it's not possible to get Dupont connectors around them. That plus the hole in the plastic shell make me think they were trying to invent their own connector.
 
 The shell around the main board appears to be non-removable and was probably put in place before the heat stakes of the LED strip were placed. I haven't found a way to spudge it open (let me know if you have any success). If I can get in without damaging it, I could use one of the spare pins on the ESP32 Mini module for my "plate cleared" button, but I'm likely to have to try and tap into the existing button via the vias below instead.
@@ -50,9 +50,9 @@ This is the simple method using my pre-compiled firmware, which doesn't require 
 
 1. Download the .factory.bin firmware from the [latest release](https://github.com/davidc/esphome-panda-status-p2/releases).
 2. Connect the Status P2 to your computer via its USB-C port.
-3. Open [web.esphome.io](https://web.esphome.io)
+3. Open [web.esphome.io](https://web.esphome.io).
 4. Click "Connect" and choose the USB serial port of the device (it'll show up with a generic name like "USB Serial").
-5. Don't click on "Prepare for first use", that installs a generic ESPHome firmware that does nothing. Instead click on the tiny upload icon and select the firmware you downloaded in step 1.
+5. Don't click on "Prepare for first use" - that installs a generic ESPHome firmware that does nothing. Instead click on the tiny upload icon and select the firmware you downloaded in step 1.
 6. Click "Install" and wait for it to install.
 
 The firmware is installed successfully when the first quarter of lights show red, and the second quarter are pulsing orange, indicating it is waiting for provisioning. If this doesn't happen, use the third icon on that page to watch the device logs.
@@ -61,20 +61,18 @@ Advanced users may wish to instead download my YAML and install it with their ex
 
 ### WiFi provisioning
 
-After the initial firmware flash, the device is waiting for you to provide it WiFi credentials. You need to connect it to a WiFi network that HA can access it through. It doesn't need outbound connections to anywhere (including HA), the only connection is from HA *to* the device. So a fully-firewalled IoT VLAN is fine.
+After the initial firmware flash, the device waits for you to provide it with WiFi credentials. You need to connect it to a WiFi network that HA can access it through. It doesn't need outbound connections to anywhere (including HA), the only connection is from HA *to* the device. So a fully-firewalled IoT VLAN is fine.
 
 You can provision the WiFi credentials with two methods:
 
 - *Improv Serial* (simplest) - Use the [web.esphome.io](https://web.esphome.io) page you're already on, and click the third icon to configure WiFi.
 - *Captive portal* - Connect to the device's access point (something like panda-status-p2-ABCDEF), and your phone/laptop will be redirected to the captive portal to configure the WiFi (navigate to `http://192.168.4.1` if the captive portal doesn't automatically open).
 
-The device is in provisioning mode for 15 minutes after startup. The second section of the LED bar pulsing orange indicates it's waiting for WiFi credentials. If you don't provision it within this time limit, the orange pulse disappears. You'll then need to either power cycle the device, or hold down the side button for 5 seconds (which performs a factory reset), to re-enter provisioning mode.
+The device stays in provisioning mode for 15 minutes after startup. The second section of the LED bar pulsing orange indicates it's waiting for WiFi credentials. If you don't provision it within this time limit, the orange pulse disappears. You'll then need to either power cycle the device, or hold down the side button for 5 seconds (which performs a factory reset), to re-enter provisioning mode.
 
 ### Connecting to Home Assistant
 
-The ESPHome [provisioning](https://esphome.io/components/provisioning/) component starts with an unencrypted API; the first time HA connects to it, it sets the API key.
-
-You need Home Assistant 2026.11 or later, because on-the-fly API encryption key setup was first implemented in that version.
+The ESPHome [provisioning](https://esphome.io/components/provisioning/) component starts with an unencrypted API; the first time HA connects to it, it sets the API key. You need Home Assistant 2026.11 or later, because on-the-fly API encryption key setup was first implemented in that version.
 
 If your HA instance is on the same VLAN as the device, or if you have mDNS repeated, it should show up automatically in [the ESPHome integration](https://my.home-assistant.io/redirect/integration/?domain=esphome) and you can just click to add the device.
 
@@ -82,7 +80,7 @@ If it doesn't show up there for automatic adding, you'll need to add it by IP ad
 
 ### Upgrading the Firmware
 
-My firmware releases deliberately do not have OTA upgrades enabled. While the API key is chosen when HA first connects, and while the OTA key can be configured to mirror the API key, ESPHome (at least version 2026.12) cannot currently do both - the OTA key always has to be set at compile time. Enabling OTA in my releases would mean I have to publish either a well-known OTA key, or enable the web server OTA with a well-known password, neither of which are secure.
+My firmware releases deliberately do not have OTA upgrades enabled. While the API key is chosen when HA first connects, and while the OTA key can be configured to mirror the API key, ESPHome (at least version 2026.12) cannot currently do both - the OTA key always has to be set at compile time. Enabling OTA in my releases would mean I have to publish either a well-known OTA key, or enable the web server OTA with a well-known password, neither of which are good practice.
 
 If you're using firmware I've released, the simplest way to upgrade it is to plug it into your USB port again and upgrade it as if it was a new device. Remember to use the .factory.bin firmware.  Your settings will not be retained, you'll need to set it up as a new device again. However, if you delete it from HA before adding it, it should retain all the entity IDs from before, as the MAC address hasn't changed.
 
@@ -92,7 +90,7 @@ If you want to be able to upgrade OTA, you can install ESPHome and compile the Y
 
 On startup (and whenever external control is lost), the strip automatically switches to the `_Device Status` effect. This visually shows the state of the device's connection on the LEDs (every other LED is skipped, to make it visually unique).
 
-The LED strip is divided into four quarters:
+The light bar is divided into four quarters:
 
 | First quarter | Second quarter | Third quarter | Fourth quarter | Meaning                                  | Action required |
 | ------------- | -------------- | ------------- | -------------- | ---------------------------------------- | --------------- |
@@ -102,7 +100,7 @@ The LED strip is divided into four quarters:
 | Red solid     | Orange solid   | Red solid      |               | WiFi connected, no HA API connection, provisioning window closed     | Power cycle the device and then configure Home Assistant according to [Connecting to Home Assistant](#connecting-to-home-assistant). |
 | Red solid     | Orange solid   | Yellow solid  | Green solid    | WiFi + HA connected - ready for control  | Start using it in HA! It remains in this state until you select a different effect in HA. |
 
-The effect automatically transitions between states as conditions change (WiFi connects, HA connects, provisioning times out). The effect is automatically re-applied if WiFi or HA connection are lost.
+The effect automatically transitions between states as conditions change (WiFi connects, HA connects, provisioning times out), and is automatically re-applied if WiFi or HA connection are lost.
 
 During normal boot, the effect will also briefly cycle through these states until it is connected and HA takes control.
 
@@ -114,7 +112,7 @@ Holding down the side button for 5 seconds will factory reset the device, causin
 
 ## Effects
 
-All effects are selectable from the **effect** dropdown on the light entity in HA. The light's **colour** (set via the standard light entity) determines what colour the effect renders in.
+All effects are selectable from the **effect** dropdown on the light entity in HA. The light's **colour** determines what colour the effect renders in.
 
 ### Pulse
 
@@ -144,11 +142,11 @@ A 2-LED-wide dot that scans back and forth along the strip.
 
 ### Twinkle
 
-Random LEDs brighten and fade, using the current light colour.
+Random LEDs brighten and fade, using the current light colour. A kind of "screensaver mode".
 
 ### Rainbow
 
-A hue gradient that sweeps along the length of the strip.
+A hue gradient that sweeps along the length of the strip. User-set colour is ignored in this effect.
 
 ### _Device Status
 
@@ -177,7 +175,7 @@ The microphone is deactivated unless the VU Meter effect is in use, so the Mic L
 
 ### What it does
 
-The blueprint monitors your printer's state (via the [Bambuddy](https://github.com/Spegeli/hacs_bambuddy) integration) and sets the Status P2's light effect and colour accordingly to some predefined rules. It also drives the **Progress Percentage** entity to show print progress or plate cooling progress.
+The blueprint monitors your printer's state (via the [Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy)) and sets the Status P2's light effect and colour according to some predefined rules. It also drives the **Progress Percentage** entity to show print progress or plate cooling progress.
 
 ### Mode of operation
 
@@ -186,6 +184,12 @@ The automation triggers on changes to the printer's print status, progress, bed 
 Each time it's triggered, it evaluates the current printer state against a priority list and sets the appropriate effect and colour parameters on the Status P2. The first matching state wins.
 
 When the print status transitions to "finished", the current bed temperature is recorded into a number helper. This is used to calculate cooling progress for State 4 (Cooling).
+
+### Prerequisites
+
+The Status P2 should be flashed first and added to the ESPHome integration in Home Assistant, where you should have been able to test controlling the light manually.
+
+The [Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy) should already be installed and connected, and correctly showing your printer entities.
 
 ### Installation
 
@@ -197,10 +201,10 @@ Next, import the blueprint:
 
 ### Configuration
 
-1. Create an `input_number` helper: min 0, max 200, step 0.1, device class Temperature, unit °C. This stores the bed temperature at the point the print finishes. You can create this in advance, or use "Create a new number helper" while configuring the blueprint. Call it something like "<Printer name> Finish Temperature".
-2. Click on the blueprint in the blueprints list to create a new entity.
+1. Create an `input_number` helper: min 0, max 200, step 0.1, device class Temperature, unit °C. This stores the bed temperature at the point the print finishes. You can create this in advance, or use "Create a new number helper" while configuring the blueprint. Call it something like "&lt;Printer name&gt; Finish Temperature".
+2. Click on the blueprint in the blueprints list to create a new automation.
 3. Select the printer entities (print status, progress, bed temperature, build plate, queue, maintenance), the Status P2 device and light entity, and the finish temperature helper.
-4. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later. You can use the testing override at the bottom of the page to force it to display a particular state.
+4. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later.
 
 You can repeat these steps for each printer and Status P2 combination you want to configure. Remember to create a unique `input_number` helper for each.
 
@@ -216,14 +220,15 @@ The first matching state wins. If none match, the light is set to the State 8 ef
 | 4   | Cooling                            | Print status is `finished`, bed temp > 35°C, and finish temp > 35°C | Progress Down  | Light blue     | 100% (non-pulsing) | 2s                   |
 | 5   | Idle, plate not clear, job waiting | Build plate needs clearing and a job is in the queue                | Pulse          | Purple         | 50%                | 0.5s                 |
 | 6   | Idle, plate not clear, no job      | Build plate needs clearing and no job in the queue                  | Pulse          | Purple         | 50%                | 2s                   |
-| 7   | Idle, maintenance required         | Maintenance is "Overdue" (plate is clear)                           | Pulse          | Orange         | 50%                | 2s                   |
-| 8   | Idle, plate clear                  | Everything else (plate clear, no overdue maintenance)               | Twinkle        | Dark yellow    | 50%                | 2s                   |
+| 7   | Idle, maintenance required         | Maintenance is overdue                                               | Pulse          | Orange         | 50%                | 2s                   |
+| 8   | Idle                               | Nothing to report (plate clear, no overdue maintenance)               | Twinkle        | Dark yellow    | 50%                | 2s                   |
 
 **Notes:**
 
-- States 2 and 3 set the **Progress Percentage** to the printer's current print progress (0–100).
+- You can use the override at the bottom of the blueprint to force it to display a particular state for testing.
+- States 2 and 3 set the **Progress Percentage** to the printer's current print progress (0–100%).
 - State 4 sets the **Progress Percentage** to the cooling progress from the start temperature (at which the printing finished) down to the target temperature. The target temperature is currently hardwired at 35&deg;C pending [a feature request in hacs-bambuddy](https://github.com/Spegeli/hacs_bambuddy/issues/34).
-- Setting **Pulse Min Brightness** to 100% makes a progress effect non-pulsing. This is the default for State 2 (Printing).
+- Setting **Pulse Min Brightness** to 100% makes a progress effect non-pulsing.
 
 ### Updating the blueprint
 
