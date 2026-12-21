@@ -9,7 +9,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: davidc.panda-status-p2
-    version: "0.0" # ci-version
+    version: "0.2" # ci-version
   includes:
     - includes/pulse.h
   on_boot:
