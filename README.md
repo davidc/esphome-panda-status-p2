@@ -4,7 +4,7 @@ ESPHome firmware for the Biqu (BIGTREETECH) Panda Status P2, a slim light bar th
 
 ## Why ESPHome?
 
-The stock firmware is a closed binary with no source, no API, and no way to control it or integrate with Home Assistant. Furthermore, it requires a direct connection with the printer. The two existing alternative firmwares for the Status P2 (PandaStatusOS and Panda-State) are the most horrific AI slop, so I wanted to start from scratch using ESPHome as a foundation.
+The stock firmware is a closed binary with no source, no API, and no way to control it or integrate with Home Assistant. Furthermore, it requires a direct connection to the printer. The two existing alternative firmwares for the Status P2 (PandaStatusOS and Panda-State) are the most horrific AI slop, so I wanted to start from scratch using ESPHome as a foundation.
 
 ESPHome provides native HA integration, with the lights, sensors, and controls appearing as first-class entities. This firmware doesn't connect to the printer. It turns the hardware into a dumb light bar controlled by Home Assistant, which you can drive from any source (printer integrations, automations, scenes, etc.).
 
@@ -88,7 +88,7 @@ If it doesn't show up there for automatic adding, you'll need to add it by IP ad
 
 My firmware releases deliberately do not have OTA upgrades enabled. While the API key is chosen when HA first connects, and while the OTA key can be configured to mirror the API key, ESPHome (at least version 2026.12) cannot currently do both - the OTA key always has to be set at compile time. Enabling OTA in my releases would mean I have to publish either a well-known OTA key, or enable the web server OTA with a well-known password, neither of which are good practice.
 
-If you're using firmware I've released, the simplest way to upgrade it is to plug it into your USB port again and upgrade it as if it was a new device. Remember to use the .factory.bin firmware.  Your settings will not be retained, you'll need to set it up as a new device again. However, if you delete it from HA before adding it, it should retain all the entity IDs from before, as the MAC address hasn't changed.
+If you're using firmware I've released, the simplest way to upgrade it is to plug it into your USB port again and upgrade it as if it was a new device. Remember to use the .factory.bin firmware. Your settings will not be retained; you'll need to set it up as a new device again. However, if you delete it from HA before adding it, it should retain all the entity IDs from before, as the MAC address hasn't changed.
 
 If you want to be able to upgrade OTA, you can install ESPHome and compile the YAML file yourself.
 
@@ -128,7 +128,7 @@ A smooth pulse on all LEDs. The period is set by the **Pulse Period** entity (se
 
 A progress bar that fills from left to right. The number of lit LEDs is determined by the **Progress Percentage** number entity (0–100). At 0% no LEDs are lit; at 100% all 25 are lit.
 
-The progress bar by default will also pulse, you can disable this by setting the **Pulse Min Brightness** to 100.
+The progress bar by default will also pulse; you can disable this by setting the **Pulse Min Brightness** to 100.
 
 ### Progress Down
 
@@ -248,3 +248,15 @@ On the blueprints list, click the three dots next to the Panda Status P2 bluepri
 I need to test all the states thoroughly next time I'm printing.
 
 I also need to solder on an external button and add an automation to inform Bambuddy that the plate has been cleared.
+
+## Blog
+
+This page is the definitive documentation for the firmware and blueprint, but there is more information about the design choices and development process [on my blog](https://www.davidc.net/content/esphome-firmware-panda-status-p2-light-bar).
+
+## Copyright and License
+
+Copyright &copy; 2026 David C. A. Croft.
+
+This firmware is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE.md](LICENSE.md).
+
+As this project ships pre-compiled firmware that incorporates ESPHome, it is likewise released under the GPLv3 license. ESPHome is Copyright &copy; 2019 ESPHome. Its source code is available at [esphome/esphome](https://github.com/esphome/esphome).
