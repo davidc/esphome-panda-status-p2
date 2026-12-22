@@ -8,7 +8,7 @@ The stock firmware is a closed binary with no source, no API, and no way to cont
 
 ESPHome provides native HA integration, with the lights, sensors, and controls appearing as first-class entities. This firmware doesn't connect to the printer. It turns the hardware into a dumb light bar controlled by Home Assistant, which you can drive from any source (printer integrations, automations, scenes, etc.).
 
-Personally, I use [Bambuddy](https://bambuddy.cool/) with the [HA Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy), so I have supplied a blueprint to show specific effects based on not just the printer state but the queue state and plate clear state. But the firmware itself has no dependency on Bambuddy or any integration, so you can also drive it directly from your own automations.
+Personally, I use [Bambuddy](https://bambuddy.cool/) with the [HA Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy), so I have supplied a blueprint to show specific effects based on not just the printer state but the queue state, plate clear state, and maintenance tasks. But the firmware itself has no dependency on Bambuddy or any integration, so you can also drive it directly from your own automations.
 
 ## The Firmware
 
@@ -44,11 +44,11 @@ The shell around the main board appears to be non-removable and was probably put
 
 ## Installation
 
-### Backup the firmware
+### Back up the firmware
 
-Backup the factory firmware before proceeding. As Biqu don't provide firmware downloads, you'll need this if you ever want to revert back to the stock firmware.
+Back up the factory firmware before proceeding. As Biqu don't provide firmware downloads, you'll need this if you ever want to revert back to the stock firmware.
 
-How to do this is beyond the scope of this document. I used [ESPclone](https://printed-droid.com/espclone/) for one backup and took a redundant backup with `esptool.py` and verified that they matched (except in the nvs partition, which is volatile).
+How to do this is beyond the scope of this document. I used [ESPclone](https://printed-droid.com/espclone/) for one backup and took a redundant backup with `esptool.py` and verified that they matched (except in the `nvs` partition, which is volatile).
 
 ### Initial flash (USB)
 
@@ -222,7 +222,7 @@ The first matching state wins. If none match, the light is set to the State 8 ef
 
 | #   | State                              | Condition                                                           | Default effect | Default colour | Default pulse min  | Default pulse period |
 | --- | ---------------------------------- | ------------------------------------------------------------------- | -------------- | -------------- | ------------------ | -------------------- |
-| Off | Off                                | Printer smart plug is off; can't be customised                      | Off            | -              | -                  | -                    |
+| Off | Off                                | Printer smart plug is off (effect not customisable)                 | Off            | -              | -                  | -                    |
 | 1   | Error                              | Print status is `failed`, `offline`, `unknown`, or `unavailable`    | Pulse          | Red            | 50%                | 0.5s                 |
 | 2   | Printing                           | Print status is `printing`, `preparing`, or `slicing`               | Progress Up    | Yellow         | 100% (non-pulsing) | 2s                   |
 | 3   | Paused                             | Print status is `paused`                                            | Progress Up    | Yellow         | 50%                | 0.5s                 |
