@@ -249,6 +249,10 @@ I need to test all the states thoroughly next time I'm printing.
 
 I also need to solder on an external button and add an automation to inform Bambuddy that the plate has been cleared.
 
+I need to test importing into ESPHome via dashboard_import as a package (`import_full_config: false`), and whether it also picks up the included `pulse.h`, and then document this process so people can just import my config by reference and not have to worry about keeping it up to date.
+
+I'm debating whether to add a "Preparing" state with the scan effect to show the printer is getting ready, but then I'd need to add yet another entity to the blueprint (The *Print status* is `Printing` even while getting ready, so I'd also need the *Print stage* entity, which cycles through a bunch of different steps before finally reaching `Printing`).
+
 ## Blog
 
 This page is the definitive documentation for the firmware and blueprint, but there is more information about the design choices and development process [on my blog](https://www.davidc.net/content/esphome-firmware-panda-status-p2-light-bar).
