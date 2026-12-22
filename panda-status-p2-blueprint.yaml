@@ -740,12 +740,12 @@ actions:
           60
         {% elif current_state | int in [2, 3] %}
           {# Printing/Paused #}
-          {{ progress | round(0) | int }}
+          {{ progress | round(0) | int | clamp(1,100) }}
         {% elif current_state | int == 4 %}
           {# Cooling #}
           {{ ((finish_temperature - bed_temperature)
              / (finish_temperature - plate_cool_threshold) * 100)
-             | clamp(0, 100) | round(0) | int }}
+             | clamp(0, 100) | round(0) | int | clamp(1,100) }}
         {% else %}
           0
         {% endif %}
