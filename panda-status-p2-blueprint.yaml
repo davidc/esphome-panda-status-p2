@@ -60,6 +60,15 @@ blueprint:
               integration: bambuddy
               domain: sensor
 
+        printer_smart_plug_entity:
+          name: Smart plug entity
+          description: Optional. The smart plug controlling the printer's power.
+          default:
+          selector:
+            entity:
+              integration: bambuddy
+              domain: switch
+
     section_status_p2:
       name: "Status P2"
       description: "Select the ESPHome Status P2 device."
@@ -477,7 +486,7 @@ blueprint:
           name: "7. Maintenance - Colour"
           selector:
             color_rgb:
-          default: [255, 170, 0]
+          default: [255, 115, 0]
           visible:
             field: s7_effect
             operator: not_in
@@ -608,6 +617,7 @@ variables:
   printer_build_plate_entity: !input printer_build_plate_entity
   printer_queue_entity: !input printer_queue_entity
   printer_maintenance_entity: !input printer_maintenance_entity
+  printer_smart_plug_entity: !input printer_smart_plug_entity
   status_p2: !input status_p2
   finish_temperature_entity: !input finish_temperature_entity
 
@@ -679,6 +689,17 @@ actions:
           entity_id: !input finish_temperature_entity
         data:
           value: "{{ bed_temperature }}"
+
+  # --- If smart plug exists and is off, turn strip off ---
+  - if:
+      - condition: template
+        value_template: "{{ printer_smart_plug_entity
+                            and states[printer_smart_plug_entity].state == 'off' }}"
+    then:
+      - action: light.turn_off
+        target:
+          entity_id: "{{ led_strip }}"
+      - stop: "Printer is off"
 
   # --- Determine current state and progress ---
   - variables:

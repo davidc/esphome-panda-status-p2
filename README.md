@@ -210,7 +210,8 @@ Next, import the blueprint:
 1. Create an `input_number` helper: min 0, max 200, step 0.1, device class Temperature, unit °C. This stores the bed temperature at the point the print finishes. You can create this in advance, or use "Create a new number helper" while configuring the blueprint. Call it something like "&lt;Printer name&gt; Finish Temperature".
 2. Click on the blueprint in the blueprints list to create a new automation.
 3. Select the printer entities (print status, progress, bed temperature, build plate, queue, maintenance), the Status P2 device and light entity, and the finish temperature helper.
-4. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later.
+4. If your printer is controlled by a smart plug in Bambuddy, select the smart plug entity, which will turn off the light bar if the printer is off.
+5. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later.
 
 You can repeat these steps for each printer and Status P2 combination you want to configure. Remember to create a unique `input_number` helper for each.
 
@@ -220,14 +221,15 @@ The first matching state wins. If none match, the light is set to the State 8 ef
 
 | #   | State                              | Condition                                                           | Default effect | Default colour | Default pulse min  | Default pulse period |
 | --- | ---------------------------------- | ------------------------------------------------------------------- | -------------- | -------------- | ------------------ | -------------------- |
+| Off | Off                                | Printer smart plug is off; can't be customised                      | Off            | -              | -                  | -                    |
 | 1   | Error                              | Print status is `failed`, `offline`, `unknown`, or `unavailable`    | Pulse          | Red            | 50%                | 0.5s                 |
 | 2   | Printing                           | Print status is `printing`, `preparing`, or `slicing`               | Progress Up    | Yellow         | 100% (non-pulsing) | 2s                   |
 | 3   | Paused                             | Print status is `paused`                                            | Progress Up    | Yellow         | 50%                | 0.5s                 |
 | 4   | Cooling                            | Print status is `finished`, bed temp > 35°C, and finish temp > 35°C | Progress Down  | Light blue     | 100% (non-pulsing) | 2s                   |
 | 5   | Idle, plate not clear, job waiting | Build plate needs clearing and a job is in the queue                | Pulse          | Purple         | 50%                | 0.5s                 |
 | 6   | Idle, plate not clear, no job      | Build plate needs clearing and no job in the queue                  | Pulse          | Purple         | 50%                | 2s                   |
-| 7   | Idle, maintenance required         | Maintenance is overdue                                               | Pulse          | Orange         | 50%                | 2s                   |
-| 8   | Idle                               | Nothing to report (plate clear, no overdue maintenance)               | Twinkle        | Dark yellow    | 50%                | 2s                   |
+| 7   | Idle, maintenance required         | Maintenance is overdue                                              | Pulse          | Orange         | 50%                | 2s                   |
+| 8   | Idle                               | Nothing to report (plate clear, no overdue maintenance)             | Twinkle        | Dark yellow    | -                  | -                    |
 
 **Notes:**
 
