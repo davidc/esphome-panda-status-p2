@@ -181,7 +181,7 @@ The microphone is deactivated unless the VU Meter effect is in use, so the Mic L
 
 ### What it does
 
-The blueprint monitors your printer's state (via the [Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy)) and sets the Status P2's light effect and colour according to some predefined rules. It also drives the **Progress Percentage** entity to show print progress or plate cooling progress.
+The blueprint monitors your printer's state (via the [Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy)) and sets the Status P2's light effect and colour according to some predefined rules. It also drives the **Progress Percentage** entity to show print progress or bed cooling progress.
 
 ### Mode of operation
 

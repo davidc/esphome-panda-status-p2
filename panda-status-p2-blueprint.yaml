@@ -105,7 +105,7 @@ blueprint:
         finish_temperature_entity:
           name: "Finish temperature helper"
           description: >-
-            An input_number helper that stores the plate temperature at the point the print finishes.
+            An input_number helper that stores the bed temperature at the point the print finishes.
           selector:
             entity:
               domain: input_number
@@ -145,7 +145,7 @@ blueprint:
               min: 0
               max: 100
               step: 1
-          default: 50
+          default: 25
           visible:
             field: s1_effect
             operator: in
@@ -263,7 +263,7 @@ blueprint:
               min: 0
               max: 100
               step: 1
-          default: 50
+          default: 25
           visible:
             field: s3_effect
             operator: in
@@ -289,7 +289,7 @@ blueprint:
 
     # --- State 4: Cooling ---
     section_state4:
-      name: "Effect for state 4 (Plate cooling)"
+      name: "Effect for state 4 (Bed cooling)"
       collapsed: true
       input:
         s4_effect:
@@ -381,7 +381,7 @@ blueprint:
               min: 0
               max: 100
               step: 1
-          default: 50
+          default: 25
           visible:
             field: s5_effect
             operator: in
@@ -440,7 +440,7 @@ blueprint:
               min: 0
               max: 100
               step: 1
-          default: 50
+          default: 25
           visible:
             field: s6_effect
             operator: in
@@ -499,7 +499,7 @@ blueprint:
               min: 0
               max: 100
               step: 1
-          default: 50
+          default: 25
           visible:
             field: s7_effect
             operator: in
@@ -558,7 +558,7 @@ blueprint:
               min: 0
               max: 100
               step: 1
-          default: 50
+          default: 25
           visible:
             field: s8_effect
             operator: in
@@ -599,7 +599,7 @@ blueprint:
                 - "1. Printer is in Error"
                 - "2. Printing"
                 - "3. Paused"
-                - "4. Plate cooling"
+                - "4. Bed cooling"
                 - "5. Idle, plate not clear, job waiting"
                 - "6. Idle, plate not clear, no job"
                 - "7. Idle, maintenance required"
@@ -646,8 +646,8 @@ variables:
   next_job: "{{ state_attr(printer_queue_entity, 'next_job') }}"
   finish_temperature: "{{ states(finish_temperature_entity) | float(0) }}"
   maintenance: "{{ states(printer_maintenance_entity) }}"
-  # Plate cooled threshold is hardwired for now, pending an update to hacs_bambuddy https://github.com/Spegeli/hacs_bambuddy/issues/34
-  plate_cool_threshold: 35.0
+  # Bed cooled threshold is hardwired for now, pending an update to hacs_bambuddy https://github.com/Spegeli/hacs_bambuddy/issues/34
+  bed_cool_threshold: 35.0
 
 triggers:
   - trigger: state
@@ -677,7 +677,7 @@ triggers:
 conditions: []
 
 actions:
-  # --- Record plate temp when print finishes ---
+  # --- Record bed temperature when print finishes ---
   - if:
       - condition: template
         value_template: "{{ trigger is defined
@@ -717,8 +717,8 @@ actions:
           {# State 3: Paused #}
           3
         {% elif print_status == 'finished'
-               and bed_temperature > plate_cool_threshold
-               and finish_temperature > plate_cool_threshold %}
+               and bed_temperature > bed_cool_threshold
+               and finish_temperature > bed_cool_threshold %}
           {# State 4: Cooling #}
           4
         {% elif build_plate and next_job %}
@@ -744,13 +744,25 @@ actions:
         {% elif current_state | int == 4 %}
           {# Cooling #}
           {{ ((finish_temperature - bed_temperature)
-             / (finish_temperature - plate_cool_threshold) * 100)
+             / (finish_temperature - bed_cool_threshold) * 100)
              | clamp(0, 100) | round(0) | int | clamp(1,100) }}
         {% else %}
           0
         {% endif %}
 
-  # Set the progress regardless of state
+  # --- If bed has cooled, clear finish temperature so cooling state can't re-trigger ---
+  - if:
+      - condition: template
+        value_template: "{{ bed_temperature <= bed_cool_threshold
+                            and current_state in [5, 6, 7, 8] }}"
+    then:
+      - action: input_number.set_value
+        target:
+          entity_id: !input finish_temperature_entity
+        data:
+          value: "0"
+
+  # --- Set the progress % regardless of state ---
   - action: number.set_value
     target:
       entity_id: "{{ progress_num }}"
