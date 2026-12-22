@@ -207,11 +207,12 @@ Next, import the blueprint:
 
 ### Configuration
 
-1. Create an `input_number` helper: min 0, max 200, step 0.1, device class Temperature, unit °C. This stores the bed temperature at the point the print finishes. You can create this in advance, or use "Create a new number helper" while configuring the blueprint. Call it something like "&lt;Printer name&gt; Finish Temperature".
-2. Click on the blueprint in the blueprints list to create a new automation.
-3. Select the printer entities (print status, progress, bed temperature, build plate, queue, maintenance), the Status P2 device and light entity, and the finish temperature helper.
-4. If your printer is controlled by a smart plug in Bambuddy, select the smart plug entity, which will turn off the light bar if the printer is off.
-5. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later.
+1. Click on the blueprint in the blueprints list to create a new automation.
+2. Select the printer entities (print status, progress, bed temperature, build plate, queue, maintenance).
+3. If your printer's power is controlled by a smart plug in Bambuddy, select the smart plug entity, which will turn off the light bar if the printer is off. If your power isn't controlled by a smart plug, or if your Status P2 is already powered by the printer itself (e.g. via a Panda Tap), you can omit this.
+4. Select the Status P2 device and light entity.
+5. Select the finish temperature helper. This stores the bed temperature at the point the print finishes. If this doesn't already exist, use the *Create a new number helper* option on the drop down and create an `input_number` helper: min 0, max 200, step 0.1, device class Temperature, unit °C. Call it something like "&lt;Printer name&gt; Finish Temperature".
+6. If you wish, adjust the per-state effect, colour, and pulse settings to your desired lighting effect. You can always come back and change these later.
 
 You can repeat these steps for each printer and Status P2 combination you want to configure. Remember to create a unique `input_number` helper for each.
 
