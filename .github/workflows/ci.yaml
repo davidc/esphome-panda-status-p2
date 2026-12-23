@@ -21,6 +21,21 @@ permissions:
   contents: write
 
 jobs:
+  lint-blueprint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install hass-lint
+        run: pip install "hass-lint>=0.10"
+
+      - name: Run hass-lint on blueprint
+        run: hass-lint check --format github panda-status-p2-blueprint.yaml
+
   build:
     if: github.actor != 'github-actions[bot]' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
