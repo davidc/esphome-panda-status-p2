@@ -644,7 +644,6 @@ variables:
   bed_temperature: "{{ states(printer_bed_temperature_entity) | float(0) }}"
   build_plate: "{{ states(printer_build_plate_entity) == 'on' }}"
   next_job: "{{ state_attr(printer_queue_entity, 'next_job') }}"
-  finish_temperature: "{{ states(finish_temperature_entity) | float(0) }}"
   maintenance: "{{ states(printer_maintenance_entity) }}"
   # Bed cooled threshold is hardwired for now, pending an update to hacs_bambuddy https://github.com/Spegeli/hacs_bambuddy/issues/34
   bed_cool_threshold: 35.0
@@ -716,6 +715,7 @@ actions:
 
   # --- Determine current state and progress ---
   - variables:
+      finish_temperature: "{{ states(finish_temperature_entity) | float(0) }}"
       current_state: >-
         {% if test_override != 'Normal' %}
           {# User-overridden state #}
