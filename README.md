@@ -118,23 +118,23 @@ Holding down the side button for 5 seconds will factory reset the device, causin
 
 ## Effects
 
-All effects are selectable from the **effect** dropdown on the light entity in HA. The light's **colour** determines what colour the effect renders in.
+All effects are selectable from the *Effect* dropdown on the light entity in HA. The light's **colour** determines what colour the effect renders in.
 
 ### Pulse
 
-A smooth pulse on all LEDs. The period is set by the **Pulse Period** entity (seconds), and the minimum brightness by **Pulse Min Brightness** (0–100%). The pulse min brightness defaults to 25% (anything below this, the LEDs look quite jerky at low brightness and the red becomes more prominent).
+A smooth pulse on all LEDs. The period is set by the *Pulse Period* entity (seconds), and the minimum brightness by *Pulse Min Brightness* (0–100%). The pulse min brightness defaults to 25% (anything below this, the LEDs look quite jerky at low brightness and the red becomes more prominent).
 
 ### Progress Up
 
-A progress bar that fills from left to right. The number of lit LEDs is determined by the **Progress Percentage** number entity (0–100). At 0% no LEDs are lit; at 100% all 25 are lit.
+A progress bar that fills from left to right. The number of lit LEDs is determined by the *Progress Percentage* number entity (0–100). At 0% no LEDs are lit; at 100% all 25 are lit.
 
-The progress bar by default will also pulse; you can disable this by setting the **Pulse Min Brightness** to 100.
+The progress bar by default will also pulse; you can disable this by setting the *Pulse Min Brightness* to 100.
 
 ### Progress Down
 
 The inverse - fills from right to left. Same percentage control. (e.g. if you want to show the bed cooling by progressing from right to left).
 
-As with Progress Up, it will pulse unless you set **Pulse Min Brightness** to 100.
+As with Progress Up, it will pulse unless you set *Pulse Min Brightness* to 100.
 
 ### VU Meter
 
@@ -181,7 +181,7 @@ The microphone is deactivated unless the VU Meter effect is in use, so the Mic L
 
 ### What it does
 
-The blueprint monitors your printer's state (via the [Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy)) and sets the Status P2's light effect and colour according to some predefined rules. It also drives the **Progress Percentage** entity to show print progress or bed cooling progress.
+The blueprint monitors your printer's state suing the [Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy), and sets the Status P2's light effect and colour according to some predefined rules. It also drives the *Progress Percentage* entity to show print progress or bed cooling progress.
 
 ### Mode of operation
 
@@ -235,9 +235,9 @@ The first matching state wins. If none match, the light is set to the State 8 ef
 **Notes:**
 
 - You can use the override at the bottom of the blueprint to force it to display a particular state for testing.
-- States 2 and 3 set the **Progress Percentage** to the printer's current print progress (0–100%).
-- State 4 sets the **Progress Percentage** to the cooling progress from the start temperature (at which the printing finished) down to the target temperature. The target temperature is currently hardwired at 35&deg;C pending [a feature request in hacs-bambuddy](https://github.com/Spegeli/hacs_bambuddy/issues/34).
-- Setting **Pulse Min Brightness** to 100% makes a progress effect non-pulsing.
+- States 2 and 3 set the *Progress Percentage* to the printer's current print progress (0–100%).
+- State 4 sets the *Progress Percentage* to the cooling progress from the start temperature (at which the printing finished) down to the target temperature. The target temperature is currently hardwired at 35&deg;C pending [a feature request in hacs-bambuddy](https://github.com/Spegeli/hacs_bambuddy/issues/34).
+- Setting *Pulse Min Brightness* to 100% makes a progress effect non-pulsing.
 
 ### Updating the blueprint
 
