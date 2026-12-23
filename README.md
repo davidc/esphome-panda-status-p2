@@ -181,7 +181,7 @@ The microphone is deactivated unless the VU Meter effect is in use, so the Mic L
 
 ### What it does
 
-The blueprint monitors your printer's state suing the [Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy), and sets the Status P2's light effect and colour according to some predefined rules. It also drives the *Progress Percentage* entity to show print progress or bed cooling progress.
+The blueprint monitors your printer's state using the [Bambuddy integration](https://github.com/Spegeli/hacs_bambuddy), and sets the Status P2's light effect and colour according to some predefined rules. It also drives the *Progress Percentage* entity to show print progress or bed cooling progress.
 
 ### Mode of operation
 
@@ -190,6 +190,8 @@ The automation triggers on changes to the printer's print status, progress, bed 
 Each time it's triggered, it evaluates the current printer state against a priority list and sets the appropriate effect and colour parameters on the Status P2. The first matching state wins.
 
 When the print status transitions to "finished", the current bed temperature is recorded into a number helper. This is used to calculate cooling progress for State 4 (Cooling).
+
+If a smart plug is configured, the light is turned off when the plug is off. However, there can be a race condition where Bambuddy reports the smart plug status being off *after* the printer status changes to offline, so the light bar would stay in Error state. The automation can't use a state trigger on the smart plug entity because it's optional, so a template trigger is used to detect the plug changing state instead.
 
 ### Prerequisites
 
@@ -223,13 +225,13 @@ The first matching state wins. If none match, the light is set to the State 8 ef
 | #   | State                              | Condition                                                           | Default effect | Default colour | Default pulse min  | Default pulse period |
 | --- | ---------------------------------- | ------------------------------------------------------------------- | -------------- | -------------- | ------------------ | -------------------- |
 | Off | Off                                | Printer smart plug is off (effect not customisable)                 | Off            | -              | -                  | -                    |
-| 1   | Error                              | Print status is `failed`, `offline`, `unknown`, or `unavailable`    | Pulse          | Red            | 50%                | 0.5s                 |
+| 1   | Error                              | Print status is `failed`, `offline`, `unknown`, or `unavailable`    | Pulse          | Red            | 25%                | 0.5s                 |
 | 2   | Printing                           | Print status is `printing`, `preparing`, or `slicing`               | Progress Up    | Yellow         | 100% (non-pulsing) | 2s                   |
-| 3   | Paused                             | Print status is `paused`                                            | Progress Up    | Yellow         | 50%                | 0.5s                 |
+| 3   | Paused                             | Print status is `paused`                                            | Progress Up    | Yellow         | 25%                | 0.5s                 |
 | 4   | Cooling                            | Print status is `finished`, bed temp > 35°C, and finish temp > 35°C | Progress Down  | Light blue     | 100% (non-pulsing) | 2s                   |
-| 5   | Idle, plate not clear, job waiting | Build plate needs clearing and a job is in the queue                | Pulse          | Purple         | 50%                | 0.5s                 |
-| 6   | Idle, plate not clear, no job      | Build plate needs clearing and no job in the queue                  | Pulse          | Purple         | 50%                | 2s                   |
-| 7   | Idle, maintenance required         | Maintenance is overdue                                              | Pulse          | Orange         | 50%                | 2s                   |
+| 5   | Idle, plate not clear, job waiting | Build plate needs clearing and a job is in the queue                | Pulse          | Purple         | 25%                | 0.5s                 |
+| 6   | Idle, plate not clear, no job      | Build plate needs clearing and no job in the queue                  | Pulse          | Purple         | 25%                | 2s                   |
+| 7   | Idle, maintenance required         | Maintenance is overdue                                              | Pulse          | Orange         | 25%                | 2s                   |
 | 8   | Idle                               | Nothing to report (plate clear, no overdue maintenance)             | Twinkle        | Dark yellow    | -                  | -                    |
 
 **Notes:**
@@ -245,9 +247,7 @@ On the blueprints list, click the three dots next to the Panda Status P2 bluepri
 
 ## Future Work
 
-I need to test all the states thoroughly next time I'm printing.
-
-I also need to solder on an external button and add an automation to inform Bambuddy that the plate has been cleared.
+I need to solder on an external button and add an automation to inform Bambuddy that the plate has been cleared.
 
 I need to test importing into ESPHome via dashboard_import as a package (`import_full_config: false`), and whether it also picks up the included `pulse.h`, and then document this process so people can just import my config by reference and not have to worry about keeping it up to date.
 

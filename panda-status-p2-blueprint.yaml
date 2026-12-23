@@ -649,6 +649,11 @@ variables:
   # Bed cooled threshold is hardwired for now, pending an update to hacs_bambuddy https://github.com/Spegeli/hacs_bambuddy/issues/34
   bed_cool_threshold: 35.0
 
+mode: restart
+
+trigger_variables:
+  trigger_smart_plug: !input printer_smart_plug_entity
+
 triggers:
   - trigger: state
     entity_id: !input printer_print_status_entity
@@ -662,6 +667,14 @@ triggers:
     entity_id: !input printer_queue_entity
   - trigger: state
     entity_id: !input printer_maintenance_entity
+
+  # Update if smart plug exists and turns off
+  - trigger: template
+    value_template: "{{ states(trigger_smart_plug) == 'off' if trigger_smart_plug else false }}"
+  # Also update if smart plug turns on (a little superfluous, but handles the time between
+  # the smart plug turning on and the printer status changing).
+  - trigger: template
+    value_template: "{{ states(trigger_smart_plug) == 'on' if trigger_smart_plug else false }}"
 
   # Update immediately on device boot:
   - trigger: state
@@ -694,7 +707,7 @@ actions:
   - if:
       - condition: template
         value_template: "{{ printer_smart_plug_entity
-                            and states[printer_smart_plug_entity].state == 'off' }}"
+                            and states(printer_smart_plug_entity) == 'off' }}"
     then:
       - action: light.turn_off
         target:
@@ -754,7 +767,7 @@ actions:
   - if:
       - condition: template
         value_template: "{{ bed_temperature <= bed_cool_threshold
-                            and current_state in [5, 6, 7, 8] }}"
+                            and current_state | int in [5, 6, 7, 8] }}"
     then:
       - action: input_number.set_value
         target:
