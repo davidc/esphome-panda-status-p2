@@ -1,6 +1,5 @@
 blueprint:
   name: "Panda Status P2"
-  name: "Panda Status P2"
   domain: automation
   author: davidc
   source_url: https://github.com/davidc/esphome-panda-status-p2/blob/master/panda-status-p2-blueprint.yaml
